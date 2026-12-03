@@ -17,18 +17,18 @@ for example `npx serve .` or `python3 -m http.server`, and open the printed addr
 | Navigation | Links set on a curved sun-path. The pill is a live sky: it warms through the day, birds cross it, a farm clock under the logo ticks from sunrise to moonrise, and after the journal it turns to night with shooting stars. Hover a link and the sun hops toward it; click and it leaps there. On small screens the menu is a sunrise |
 | Buttons | Labels roll letter by letter, a fill grows from the pointer, arrows swap, and a click scatters leaves |
 | Hero | The barn photo is cut into furrow strips that sway in the "wind" and follow the cursor |
-| Harvest tag | A kraft tag hanging on a string. It twirls in 3D to show each crop of the week, swings when you brush past, and can be dragged and flicked to the next crop |
+| Harvest tag | A kraft tag hanging on a string over the hills, clear of the barn and silo. It twirls in 3D to show each crop of the week, swings when you brush past, and can be dragged and flicked to the next crop |
 | Ribbons | Two crossing wavy text bands whose speed reacts to how fast you scroll |
 | Fresh from the fields | A harvest dial you turn yourself: drag or throw it, use the arrows or keys, or let it turn on its own. The crop's months light up on the ring |
 | Life on the farm | A round 3D pen. Each round-topped picket carries a slice of a farm photo, so eight photos wrap all the way round. Grab it and spin it, throw it, tap a bay, use the arrows, or let it turn by itself. A round name sign in front follows along |
-| Meet your farmers | A portrait with a turning seal, linking to the farm's story |
+| Meet your farmers | A portrait with a notepad note taped to it that says what the farmers are doing right now, by the visitor's own clock (picking at dawn, lunch under the mango tree, shutting in the hens at dusk). The task writes itself in by hand |
 | Soil to table | A carrot that grows from seed to harvest as you scroll. Tap a step to jump to it |
 | Weekly box | Pick a size; produce is tossed into a wooden crate |
 | Farm visits | Tickets with a tear-off stub; tap it and the ticket gets stamped |
 | For business | A delivery truck drives the road between restaurants, retailers and market traders |
 | Healthy soil | An x-ray lens: move over the field to see the roots, fungi and worms beneath |
 | Community | Reviews pegged on a twine line; brush past or tap a tag and it swings on its peg |
-| Journal | Seed packets that each hold a photo postcard. Hover (tap on phones, or Tab with the keyboard) and the card is pulled out of the packet and laid in front, tilting toward your hand with a stamp and a handwritten caption. The cow says moo |
+| Journal | Seed packets that each hold a photo postcard. Hover (tap on phones, or Tab with the keyboard) and the card is pulled out of the packet and laid in front, tilting toward your hand with a stamp and a handwritten caption. Each card speaks: the cow says moo, the greenhouse glass demists to tomatoes that are nearly ripe, and the seedling says hello to the sun |
 | FAQ | Answers open as a root grows down beside them |
 | Newsletter | A sprout grows from the button when you sign up |
 | Footer | A night meadow: grass parts around the cursor and fireflies scatter |

@@ -852,16 +852,61 @@
   F.initFarm = () => {
     const pen = $('.pen');
     if (pen) initPen(pen);
+    initFarmNote();
 
     /* meet the farmer */
     if (!reduce) {
       const st = { trigger: '.farmer', start: 'top 78%', once: true };
       gsap.fromTo('.farmer__photo', { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.5, ease: 'expo.inOut', scrollTrigger: st });
       gsap.fromTo('.farmer__photo img', { scale: 1.45 }, { scale: 1.12, duration: 2, ease: 'expo.out', scrollTrigger: st, onComplete: () => gsap.set('.farmer__photo img', { clearProps: 'scale,transform' }) });
-      gsap.from('.farmer__seal', { scale: 0, rotate: -160, duration: 1.4, ease: 'back.out(1.6)', delay: 0.6, scrollTrigger: st });
+      gsap.from('.fnote', { y: -60, rotate: -14, opacity: 0, duration: 1.2, ease: 'back.out(1.5)', delay: 0.7, scrollTrigger: st, clearProps: 'transform,opacity' });
+      gsap.from('.fnote__tape', { scaleX: 0, duration: 0.5, ease: 'power3.out', delay: 1.3, scrollTrigger: st });
       gsap.from('.farmer__copy > *', { y: 40, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.3, scrollTrigger: st });
     }
   };
+
+  /* the note on the farmer's photo follows the visitor's own clock */
+  function initFarmNote() {
+    const note = $('.fnote');
+    if (!note) return;
+    const DAY = [
+      [0, 'Fast asleep', 'back out at 05:30'],
+      [330, 'Picking for today\'s boxes', 'the top field'],
+      [480, 'Packing the morning crates', 'the barn'],
+      [630, 'Moving the herd to fresh grass', 'the east paddock'],
+      [750, 'Lunch in the shade', 'under the mango tree'],
+      [840, 'Weeding the bean rows', 'field three'],
+      [1020, 'Watering the seedlings', 'the greenhouse'],
+      [1140, 'Shutting in the hens', 'the yard'],
+      [1260, 'Fast asleep', 'back out at 05:30'],
+    ];
+    const task = $('.fnote__task', note), since = $('.fnote__since', note), where = $('.fnote__where', note);
+    const line = $('.fnote__scribble path', note);
+    F.prepDraw([line]);
+    if (!reduce) gsap.set(task, { clipPath: 'inset(-20% 100% -20% 0%)' });
+    const two = (n) => String(n).padStart(2, '0');
+    let shown = -1;
+    const write = () => {
+      if (reduce) { gsap.set(line, { strokeDashoffset: 0 }); return; }
+      gsap.fromTo(task, { clipPath: 'inset(-20% 100% -20% 0%)' }, { clipPath: 'inset(-20% 0% -20% 0%)', duration: 1.1, ease: 'power2.inOut' });
+      gsap.fromTo(line, { strokeDashoffset: line.getTotalLength() }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.out', delay: 0.9 });
+    };
+    const update = (animate) => {
+      const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+      let i = 0;
+      DAY.forEach((slot, k) => { if (m >= slot[0]) i = k; });
+      if (i === shown) return;
+      shown = i;
+      const start = i === 0 ? DAY[DAY.length - 1][0] : DAY[i][0];
+      task.textContent = DAY[i][1];
+      since.textContent = `${two(Math.floor(start / 60))}:${two(start % 60)}`;
+      where.textContent = DAY[i][2];
+      if (animate) write();
+    };
+    update(false);
+    ScrollTrigger.create({ trigger: note, start: 'top 85%', once: true, onEnter: () => gsap.delayedCall(reduce ? 0 : 1.2, write) });
+    setInterval(() => update(true), 60000);
+  }
 
   function initPen(pen) {
     gsap.registerPlugin(Draggable, InertiaPlugin);
@@ -1531,7 +1576,14 @@
         .to(card, { yPercent: 0, rotation: -4, scale: 1.05, duration: 0.75, ease: 'back.out(1.6)' })
         .fromTo(cap, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.07 }, '-=0.5')
         .fromTo(stamp, { scale: 1.8, rotation: -30, opacity: 0 }, { scale: 1, rotation: 7, opacity: 1, duration: 0.45, ease: 'back.out(2.4)' }, '-=0.45');
-      if (say) tl.fromTo(say, { scale: 0, rotation: -24 }, { scale: 1, rotation: -6, duration: 0.55, ease: 'back.out(3.2)' }, '-=0.2');
+      /* the photo settles as the card lands; the greenhouse glass clears */
+      tl.fromTo($('.packet__pic img', p), { scale: 1.16 }, { scale: 1, duration: 1.5, ease: 'power2.out' }, 0.3);
+      const fog = $('.packet__fog', p);
+      if (fog) {
+        tl.fromTo(fog, { '--fr': '0%' }, { '--fr': '130%', duration: 1.3, ease: 'power2.inOut' }, 0.55)
+          .fromTo($('.packet__pic img', p), { filter: 'blur(7px)' }, { filter: 'blur(0px)', duration: 1.2, ease: 'power2.inOut' }, 0.6);
+      }
+      if (say) tl.fromTo(say, { scale: 0, rotation: -24 }, { scale: 1, rotation: -6, duration: 0.55, ease: 'back.out(3.2)' }, fog ? 1.25 : 0.95);
 
       /* tilt toward the pointer once the card is out */
       const rx = gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3.out' });

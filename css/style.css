@@ -459,7 +459,7 @@ html:not(.js) .preloader { display: none; }
 }
 
 .seal { position: absolute; z-index: 3; width: 156px; height: 156px; border-radius: 50%; background: var(--cream); box-shadow: 0 20px 40px -20px rgba(15, 59, 42, .5); display: grid; place-items: center; }
-.hero__seal { left: -2%; top: 17%; }
+.hero__seal { right: 5%; top: 15%; }
 .seal__ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 26s linear infinite; }
 .seal__ring text { font-size: 14px; font-weight: 700; letter-spacing: .16em; fill: var(--forest); font-family: var(--sans); }
 .seal__sun { width: 64px; height: 64px; }
@@ -472,8 +472,9 @@ html:not(.js) .preloader { display: none; }
    pulled ---- */
 .htag {
   --sl: clamp(70px, 13vh, 130px);
-  position: absolute; z-index: 3; right: 6%; bottom: max(7%, calc(100% - 100svh + 36px));
-  width: 270px;
+  /* hangs over the open hills on the left of the photo, clear of the silo and the barn */
+  position: absolute; z-index: 3; left: 3%; bottom: max(7%, calc(100% - 100svh + 36px));
+  width: clamp(200px, 14.5vw, 270px);
 }
 .htag__nail {
   position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; z-index: 2;
@@ -554,12 +555,23 @@ html:not(.js) .preloader { display: none; }
 .htag__shop { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: var(--orange); }
 .htag__shop svg { width: 14px; height: 14px; transition: transform .4s var(--ease); }
 .htag__shop:hover svg { transform: translateX(4px); }
+.htag { container-type: inline-size; }
+.htag__add, .htag__shop { white-space: nowrap; }
+/* a narrow tag (short laptops, phones) tightens up so everything stays on one line */
+@container (max-width: 240px) {
+  .htag__face { padding: 34px 12px 12px; }
+  .htag__name { font-size: 22px; }
+  .htag__picked { font-size: 16px; }
+  .htag__top > span:first-child { letter-spacing: .14em; }
+  .htag__add { padding: 8px 10px 8px 12px; font-size: 12px; gap: 5px; }
+  .htag__shop { font-size: 12px; }
+}
 .htag.is-grabbing, .htag.is-grabbing * { cursor: grabbing; }
 .htag__swing { cursor: grab; }
 .htag__swing a, .htag__swing button { cursor: pointer; }
 
-.hero__note { position: absolute; z-index: 3; right: calc(6% + 292px); bottom: 46%; color: var(--cream); transform: rotate(-7deg); font-size: 27px; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
-.hero__note svg { position: absolute; left: 60%; top: 70%; width: 62px; transform: rotate(-10deg); }
+.hero__note { position: absolute; z-index: 3; left: calc(3% + clamp(200px, 14.5vw, 270px) + 52px); bottom: 30%; color: var(--cream); transform: rotate(-7deg); font-size: 27px; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); white-space: nowrap; }
+.hero__note svg { position: absolute; left: -46px; top: 62%; width: 58px; transform: scaleX(-1) rotate(-18deg); }
 
 /* =========================================================
    RIBBONS
@@ -811,11 +823,37 @@ html:not(.js) .pen__stage, html:not(.js) .pen__ui { display: none; }
 .farmer__photo { display: block; position: relative; aspect-ratio: 17 / 18; border-radius: 999px 999px 28px 28px; overflow: hidden; background: var(--forest-2); }
 .farmer__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.12); transition: transform 1.6s var(--ease); }
 .farmer:hover .farmer__photo img { transform: scale(1.04); }
-.farmer__seal { position: absolute; right: -9%; top: 4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--lime); display: grid; place-items: center; box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .6); }
-.farmer__ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 22s linear infinite; }
-.farmer__ring text { font-size: 13.5px; font-weight: 700; letter-spacing: .14em; fill: var(--forest); }
-.farmer__sprout { width: 30%; height: 30%; color: var(--forest); transition: transform .8s cubic-bezier(.34, 1.56, .64, 1); }
-.farmer:hover .farmer__sprout { transform: scale(1.2) rotate(-12deg); }
+/* a live note taped to the photo: what the farmers are doing right now */
+.fnote {
+  position: absolute; right: -13%; top: 8%; z-index: 2;
+  width: max(212px, 47%);
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 26px 20px 16px;
+  border-radius: 3px;
+  color: var(--forest);
+  background:
+    linear-gradient(90deg, transparent 15px, rgba(229, 98, 42, .28) 15px 16px, transparent 16px),
+    repeating-linear-gradient(180deg, transparent 0 25px, rgba(15, 59, 42, .09) 25px 26px),
+    #fbf6e8;
+  background-position: 0 0, 0 13px, 0 0;
+  box-shadow: 0 26px 44px -22px rgba(0, 0, 0, .75), 0 2px 0 rgba(0, 0, 0, .05);
+  transform: rotate(5deg); transform-origin: 50% 0;
+  transition: transform .9s cubic-bezier(.34, 1.56, .64, 1), box-shadow .9s var(--ease);
+}
+.farmer:hover .fnote { transform: rotate(1.5deg) translateY(-6px); box-shadow: 0 36px 54px -24px rgba(0, 0, 0, .8), 0 2px 0 rgba(0, 0, 0, .05); }
+.fnote__tape {
+  position: absolute; left: 50%; top: -13px; width: 92px; height: 27px; margin-left: -46px;
+  background: rgba(211, 232, 107, .85);
+  clip-path: polygon(4% 0, 96% 6%, 100% 30%, 97% 62%, 100% 100%, 3% 94%, 0 64%, 3% 34%);
+  transform: rotate(-4deg);
+}
+.fnote__head { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(15, 59, 42, .6); }
+.fnote__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: fnotePulse 1.8s ease-out infinite; }
+@keyframes fnotePulse { 0% { box-shadow: 0 0 0 0 rgba(229, 98, 42, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(229, 98, 42, 0); } }
+.fnote__task { display: block; margin-top: 6px; font-family: var(--hand); font-weight: 600; font-size: clamp(25px, 2.3vw, 32px); line-height: 1; color: var(--forest); }
+.fnote__meta { display: block; font-size: 12.5px; color: rgba(16, 38, 27, .66); }
+.fnote__meta b { color: var(--orange); font-variant-numeric: tabular-nums; }
+.fnote__scribble { width: 64%; height: 12px; margin-top: 2px; fill: none; stroke: var(--orange); stroke-width: 2.2; stroke-linecap: round; }
 .farmer__copy { display: flex; flex-direction: column; align-items: flex-start; }
 .farmer__title { display: block; font-family: var(--serif); font-weight: 650; font-size: clamp(2.6rem, 5vw, 4.8rem); line-height: .95; letter-spacing: -.025em; color: var(--cream); font-variation-settings: "opsz" 144, "SOFT" 60; }
 .farmer__title .curly { color: var(--lime); }
@@ -1137,7 +1175,19 @@ html:not(.js) .pen__stage, html:not(.js) .pen__ui { display: none; }
   transform-origin: 50% 70%;
 }
 html:not(.js) .packet__photo { transform: translateY(42%); }
-.packet__photo img { display: block; flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 5px; }
+.packet__pic { position: relative; display: block; flex: 1; min-height: 0; overflow: hidden; border-radius: 5px; }
+.packet__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the greenhouse glass is misted until the card is out */
+.packet__fog {
+  --fr: 0%;
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(255, 255, 255, .7) 0 1.5px, transparent 2px) 0 0 / 23px 19px,
+    radial-gradient(circle at 60% 70%, rgba(255, 255, 255, .55) 0 1px, transparent 1.6px) 0 0 / 17px 23px,
+    rgba(232, 238, 230, .5);
+  -webkit-mask: radial-gradient(circle at 55% 62%, transparent var(--fr), #000 calc(var(--fr) + 22%));
+  mask: radial-gradient(circle at 55% 62%, transparent var(--fr), #000 calc(var(--fr) + 22%));
+}
 .packet__photo::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 46%);
@@ -1157,8 +1207,8 @@ html:not(.js) .packet__photo { transform: translateY(42%); }
 .packet__stamp::before { content: ""; position: absolute; inset: 4px; z-index: -1; background: var(--orange); box-shadow: inset 0 0 0 1.5px rgba(252, 248, 239, .55); }
 .packet__stamp small { display: block; font-family: var(--sans); font-size: 8px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 2px; }
 .packet__say {
-  position: absolute; left: 13%; top: 24%; z-index: 2;
-  padding: 3px 14px 5px; border-radius: 18px;
+  position: absolute; left: var(--sx, 13%); top: var(--sy, 24%); z-index: 2;
+  padding: 3px 14px 5px; border-radius: 18px; white-space: nowrap;
   background: #fcf8ef; color: var(--forest);
   font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1;
   box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .45);
@@ -1366,8 +1416,8 @@ html:not(.js) .faq__a { height: auto; }
   .field { -webkit-clip-path: url(#heroClipM); clip-path: url(#heroClipM); }
   .hero__seal { width: 116px; height: 116px; left: auto; right: 6%; top: -48px; }
   .seal__sun { width: 46px; height: 46px; }
-  .htag { right: 5%; bottom: 110px; width: 244px; --sl: 64px; }
-  .hero__note { right: auto; left: 7%; bottom: auto; top: 22%; }
+  .htag { left: 5%; bottom: 110px; width: 244px; --sl: 64px; }
+  .hero__note { left: calc(5% + 254px); bottom: 300px; }
   .ribbons { margin-top: -80px; }
 
   .clock { padding-top: 120px; }
@@ -1382,6 +1432,7 @@ html:not(.js) .faq__a { height: auto; }
   .pen { --R: 56vw; --H: clamp(280px, 40svh, 420px); }
   .farmer { grid-template-columns: 1fr; }
   .farmer__media { max-width: 380px; justify-self: start; }
+  .fnote { right: -3%; top: auto; bottom: -9%; width: 64%; }
   .grow__pin { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 18px; padding-top: 96px; align-content: center; }
   .grow__scene { height: 38svh; order: 2; }
   .grow__copy { order: 1; }
@@ -1441,7 +1492,7 @@ html:not(.js) .faq__a { height: auto; }
   .nav__seal { width: 46px; height: 46px; }
   .hero__strip { font-size: 12px; }
   .hero__title { font-size: clamp(3rem, 14.5vw, 4.4rem); }
-  .htag { width: 212px; right: 4%; bottom: 96px; --sl: 54px; }
+  .htag { width: 212px; left: 4%; bottom: 96px; --sl: 54px; }
   .htag__face { padding: 34px 12px 12px; }
   .htag__name { font-size: 22px; }
   .htag__picked { font-size: 16px; }
