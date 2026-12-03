@@ -293,7 +293,7 @@
     </div>
   </section>
 
-  <!-- ============ LIFE ON THE FARM : peek through the fence ============ -->
+  <!-- ============ LIFE ON THE FARM : the round pen ============ -->
   <section class="farm" id="farm">
     <header class="farm__head">
       <div>
@@ -301,50 +301,43 @@
         <h2 class="h2 h2--cream" data-split>Life on the farm.</h2>
       </div>
       <div class="farm__intro">
-        <p>A working farm, home to healthy animals, quality produce and real farm goods. They are just behind the fence.</p>
-        <p class="hand farm__hint">run your hand along the fence
+        <p>A working farm, home to healthy animals, quality produce and real farm goods. Step up to the round pen and meet everyone who lives and works here.</p>
+        <p class="hand farm__hint">grab the pen and spin it round
           <svg viewBox="0 0 90 40" aria-hidden="true"><path d="M4 12c20-6 40 16 60 6s14-10 20-4m0 0-8-2m8 2-3 8"/></svg>
         </p>
       </div>
     </header>
 
-    <div class="fence">
-      <figure class="bay" tabindex="0" aria-label="Poultry: Free to roam, all day long. Press to open the gate.">
-        <div class="bay__frame">
-          <img class="bay__img" src="assets/img/chickens.webp" alt="Brown hens scratching in the yard" loading="lazy">
-          <div class="bay__boards" aria-hidden="true"></div>
+    <div class="pen" role="group" aria-roledescription="carousel" aria-label="Life on the farm">
+      <ul class="pen__list">
+        <li class="pen__bay" data-img="assets/img/chickens.webp" data-ar="0.818" data-name="Poultry" data-note="free to roam, all day long"><img src="assets/img/chickens.webp" alt="Brown hens scratching in the yard" loading="lazy"><span>Poultry: free to roam, all day long</span></li>
+        <li class="pen__bay" data-img="assets/img/cow.webp" data-ar="0.818" data-name="The dairy" data-note="grass-fed, slow-raised"><img src="assets/img/cow.webp" alt="A Jersey cow looking over at you" loading="lazy"><span>The dairy: grass-fed, slow-raised</span></li>
+        <li class="pen__bay" data-img="assets/img/herd.webp" data-ar="1.12" data-name="The herd" data-note="out to graze at first light"><img src="assets/img/herd.webp" alt="A herder walking white cattle out to graze" loading="lazy"><span>The herd: out to graze at first light</span></li>
+        <li class="pen__bay" data-img="assets/img/sheep.webp" data-ar="0.818" data-name="The flock" data-note="our best lawnmowers"><img src="assets/img/sheep.webp" alt="A sheep in the field with the flock behind" loading="lazy"><span>The flock: our best lawnmowers</span></li>
+        <li class="pen__bay" data-img="assets/img/plough.webp" data-ar="1.12" data-name="Ploughing" data-note="old ways, good soil"><img src="assets/img/plough.webp" alt="A farmer ploughing a field with two oxen" loading="lazy"><span>Ploughing: old ways, good soil</span></li>
+        <li class="pen__bay" data-img="assets/img/pig.webp" data-ar="1.375" data-name="The pigs" data-note="mud, straw and good company"><img src="assets/img/pig.webp" alt="A piglet standing in fresh straw" loading="lazy"><span>The pigs: mud, straw and good company</span></li>
+        <li class="pen__bay" data-img="assets/img/picking.webp" data-ar="1.12" data-name="Picking" data-note="by hand, every morning"><img src="assets/img/picking.webp" alt="A farmer picking leaves into a basket on his back" loading="lazy"><span>Picking: by hand, every morning</span></li>
+        <li class="pen__bay" data-img="assets/img/eggs.webp" data-ar="1" data-name="Fresh eggs" data-note="collected every morning"><img src="assets/img/eggs.webp" alt="Hands holding a bowl of brown eggs" loading="lazy"><span>Fresh eggs: collected every morning</span></li>
+      </ul>
+
+      <div class="pen__stage is-grab" aria-hidden="true">
+        <span class="pen__probe"></span>
+        <div class="pen__ring"></div>
+      </div>
+
+      <div class="pen__ui">
+        <button class="pen__btn pen__prev" type="button" aria-label="Turn the pen back"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <div class="pen__sign">
+          <svg class="pen__timer" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97"/></svg>
+          <svg class="pen__words" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="penRing" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#penRing" textLength="497" lengthAdjust="spacing">LIFE ON THE FARM ✦ ROUND THE PEN ✦ </textPath></text></svg>
+          <div class="pen__plate" aria-live="polite">
+            <span class="pen__count"><b class="pen__cur">01</b> / <span class="pen__total">08</span></span>
+            <strong class="pen__name">Poultry</strong>
+            <em class="pen__note">free to roam, all day long</em>
+          </div>
         </div>
-        <figcaption class="bay__cap"><span class="bay__no">01</span><strong>Poultry</strong><em>Free to roam, all day long</em></figcaption>
-      </figure>
-      <figure class="bay" tabindex="0" aria-label="The dairy: Grass-fed, slow-raised. Press to open the gate.">
-        <div class="bay__frame">
-          <img class="bay__img" src="assets/img/cow.webp" alt="A Jersey cow looking over at you" loading="lazy">
-          <div class="bay__boards" aria-hidden="true"></div>
-        </div>
-        <figcaption class="bay__cap"><span class="bay__no">02</span><strong>The dairy</strong><em>Grass-fed, slow-raised</em></figcaption>
-      </figure>
-      <figure class="bay" tabindex="0" aria-label="The flock: Our best lawnmowers. Press to open the gate.">
-        <div class="bay__frame">
-          <img class="bay__img" src="assets/img/sheep.webp" alt="A sheep in the field with the flock behind" loading="lazy">
-          <div class="bay__boards" aria-hidden="true"></div>
-        </div>
-        <figcaption class="bay__cap"><span class="bay__no">03</span><strong>The flock</strong><em>Our best lawnmowers</em></figcaption>
-      </figure>
-      <figure class="bay" tabindex="0" aria-label="The pigs: Mud, straw and good company. Press to open the gate.">
-        <div class="bay__frame">
-          <img class="bay__img" src="assets/img/pig.webp" alt="A piglet standing in fresh straw" loading="lazy">
-          <div class="bay__boards" aria-hidden="true"></div>
-        </div>
-        <figcaption class="bay__cap"><span class="bay__no">04</span><strong>The pigs</strong><em>Mud, straw and good company</em></figcaption>
-      </figure>
-      <figure class="bay" tabindex="0" aria-label="Fresh eggs: Collected every morning. Press to open the gate.">
-        <div class="bay__frame">
-          <img class="bay__img" src="assets/img/eggs.webp" alt="Hands holding a bowl of brown eggs" loading="lazy">
-          <div class="bay__boards" aria-hidden="true"></div>
-        </div>
-        <figcaption class="bay__cap"><span class="bay__no">05</span><strong>Fresh eggs</strong><em>Collected every morning</em></figcaption>
-      </figure>
-      <svg class="fence__grass" aria-hidden="true"></svg>
+        <button class="pen__btn pen__next" type="button" aria-label="Turn the pen on"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
     </div>
 
     <a class="farmer" href="#soil">

@@ -843,134 +843,15 @@
   };
 
   /* =======================================================
-     FARM — peek through the fence. White pickets stand in
-     front of the animals; brush along them and the boards
-     swing the way your hand is moving. A breeze rolls along
-     the fence by itself, and a click opens a gate wide.
+     FARM — the round pen. A ring of round-topped pickets
+     stands in 3D; each picket carries a slice of a farm
+     photo, so the photos wrap round the pen. Grab it and
+     spin it, throw it, use the arrows, or let it turn by
+     itself. The name sign in front follows along.
      ======================================================= */
   F.initFarm = () => {
-    const fence = $('.fence'), bays = $$('.bay'), grass = $('.fence__grass');
-    const open = bays.map(() => false);
-    let pickets = [], W = 1, entered = reduce;
-
-    const measure = () => {
-      W = Math.max(1, fence.scrollWidth);
-      pickets.forEach((p) => {
-        const bay = bays[p.bay];
-        p.x = bay.offsetLeft + p.el.offsetLeft + p.el.offsetWidth / 2;
-        p.bw = bay.offsetWidth;
-      });
-    };
-    const drawGrass = () => {
-      if (getComputedStyle(grass).display === 'none') return;
-      const gw = grass.clientWidth, gh = 60, rnd = F.rng(9);
-      grass.setAttribute('viewBox', `0 0 ${gw} ${gh}`);
-      const cols = ['#1d5f3d', '#2c7a45', '#3f8a46', '#6f9a3b'];
-      const groups = cols.map(() => []);
-      for (let x = 0; x < gw; x += 3.2) {
-        const h = 14 + rnd() * 34 * (0.6 + 0.4 * Math.sin(x * 0.02)), w = 2 + rnd() * 3, bend = (rnd() - 0.5) * 14;
-        const bx = x + (rnd() - 0.5) * 3;
-        groups[Math.floor(rnd() * cols.length)].push(
-          `M${(bx - w / 2).toFixed(1)},${gh} Q${(bx + bend * 0.4).toFixed(1)},${(gh - h * 0.6).toFixed(1)} ${(bx + bend).toFixed(1)},${(gh - h).toFixed(1)} Q${(bx + bend * 0.4 + w * 0.3).toFixed(1)},${(gh - h * 0.6).toFixed(1)} ${(bx + w / 2).toFixed(1)},${gh}Z`
-        );
-      }
-      grass.innerHTML = groups.map((g, i) => `<path class="grass grass--${i}" fill="${cols[i]}" d="${g.join('')}"/>`).join('');
-    };
-    const build = () => {
-      pickets = [];
-      bays.forEach((bay, bi) => {
-        const boards = $('.bay__boards', bay);
-        boards.textContent = '';
-        const count = clamp(Math.round(bay.offsetWidth / 44), 5, 8);
-        for (let i = 0; i < count; i++) {
-          const el = document.createElement('span');
-          el.className = 'picket';
-          boards.appendChild(el);
-          pickets.push({ el, bay: bi, a: reduce ? 70 : 0, v: 0, dir: 1, dy: entered ? 0 : -70, op: entered ? 1 : 0, k: -1, x: 0, bw: 1, last: '' });
-        }
-      });
-      measure();
-      drawGrass();
-    };
-    build();
-    let rT, lastW = innerWidth;
-    addEventListener('resize', () => {
-      if (innerWidth === lastW) return;
-      lastW = innerWidth;
-      clearTimeout(rT);
-      rT = setTimeout(build, 200);
-    });
-    ScrollTrigger.addEventListener('refresh', measure);
-
-    /* the hand along the fence */
-    const ptr = { x: -9999, inf: 0, on: false, vx: 0, last: null };
-    fence.addEventListener('pointermove', (e) => {
-      const r = fence.getBoundingClientRect();
-      const x = e.clientX - r.left + fence.scrollLeft;
-      if (ptr.last !== null) ptr.vx = lerp(ptr.vx, x - ptr.last, 0.35);
-      ptr.last = x; ptr.x = x; ptr.on = true;
-    });
-    fence.addEventListener('pointerleave', () => { ptr.on = false; ptr.last = null; });
-    fence.addEventListener('scroll', () => { ptr.last = null; }, { passive: true });
-
-    /* open a gate */
-    const toggle = (bi) => {
-      open[bi] = !open[bi];
-      bays[bi].classList.toggle('is-open', open[bi]);
-      bays[bi].setAttribute('aria-pressed', open[bi] ? 'true' : 'false');
-      pickets.forEach((p, j) => {
-        if (p.bay !== bi) return;
-        p.dir = j % 2 ? -1 : 1;
-        p.v += (open[bi] ? 9 : -9) * p.dir;
-      });
-    };
-    bays.forEach((bay, bi) => {
-      bay.setAttribute('role', 'button');
-      bay.setAttribute('aria-pressed', 'false');
-      bay.addEventListener('click', () => toggle(bi));
-      bay.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(bi); } });
-    });
-
-    /* arrival: boards drop into place, then one long gust opens them all */
-    const sweep = { v: -1, on: false };
-    if (!reduce) {
-      ScrollTrigger.create({
-        trigger: fence, start: 'top 82%', once: true,
-        onEnter: () => {
-          gsap.to(pickets, { dy: 0, op: 1, duration: 0.9, ease: 'bounce.out', stagger: 0.018, onComplete: () => { entered = true; } });
-          gsap.fromTo(sweep, { v: -0.25 }, {
-            v: 1.25, duration: 2.8, ease: 'power1.inOut', delay: 0.7,
-            onStart: () => { sweep.on = true; }, onComplete: () => { sweep.on = false; },
-          });
-        },
-      });
-    }
-
-    F.whileVisible(fence, () => {
-      const t = gsap.ticker.time;
-      ptr.inf = lerp(ptr.inf, ptr.on ? 1 : 0, 0.08);
-      pickets.forEach((p) => {
-        let m;
-        if (reduce) m = open[p.bay] ? 86 : 70;
-        else {
-          const xn = p.x / W;
-          m = 30 + Math.pow(Math.max(0, Math.sin(t * 0.5 - xn * 6)), 4) * 30;
-          if (sweep.on) m += 84 * Math.exp(-Math.pow((xn - sweep.v) / 0.09, 2));
-          const near = ptr.inf * Math.exp(-Math.pow((p.x - ptr.x) / (p.bw * 0.42), 2));
-          if (near > 0.35 && Math.abs(ptr.vx) > 0.6) p.dir = ptr.vx > 0 ? 1 : -1;
-          m += near * 82;
-          if (open[p.bay]) m = 86;
-        }
-        const target = clamp(m, 0, 86) * p.dir;
-        p.v += (target - p.a) * 0.085; p.v *= 0.8; p.a += p.v;
-        const tr = `translate3d(0,${p.dy.toFixed(1)}px,0) rotateY(${p.a.toFixed(2)}deg)`;
-        if (tr !== p.last) { p.el.style.transform = tr; p.last = tr; }
-        const k = Math.abs(Math.sin((p.a * Math.PI) / 180));
-        if (Math.abs(k - p.k) > 0.01) { p.el.style.setProperty('--k', k.toFixed(3)); p.k = k; }
-        const op = p.op >= 1 ? '' : p.op.toFixed(3);
-        if (p.el.style.opacity !== op) p.el.style.opacity = op;
-      });
-    }, '0px');
+    const pen = $('.pen');
+    if (pen) initPen(pen);
 
     /* meet the farmer */
     if (!reduce) {
@@ -981,6 +862,215 @@
       gsap.from('.farmer__copy > *', { y: 40, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.3, scrollTrigger: st });
     }
   };
+
+  function initPen(pen) {
+    gsap.registerPlugin(Draggable, InertiaPlugin);
+    const stage = $('.pen__stage', pen), ring = $('.pen__ring', pen), probe = $('.pen__probe', pen);
+    const data = $$('.pen__bay', pen).map((li) => ({ img: li.dataset.img, ar: +li.dataset.ar || 1, name: li.dataset.name, note: li.dataset.note }));
+    const NB = data.length, SEG = 360 / NB;
+    const nameEl = $('.pen__name', pen), noteEl = $('.pen__note', pen), curEl = $('.pen__cur', pen);
+    const words = $('.pen__words', pen), timer = $('.pen__timer circle', pen), sign = $('.pen__sign', pen);
+    $('.pen__total', pen).textContent = String(NB).padStart(2, '0');
+
+    const proxy = document.createElement('div');
+    proxy.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none';
+    stage.appendChild(proxy);
+    let slats = [], PER = 8, R = 400, k = 1, rot = 0, lastRot = null, active = -1;
+    const two = (n) => String(n + 1).padStart(2, '0');
+    const wrap = (a) => ((a % 360) + 540) % 360 - 180;
+
+    /* ---- build the ring ---- */
+    const build = () => {
+      PER = innerWidth < 640 ? 6 : 8;
+      pen.style.setProperty('--per', PER);
+      pen.style.setProperty('--n', NB * PER);
+      const STEP = SEG / PER;
+      ring.textContent = '';
+      const floor = document.createElement('div');
+      floor.className = 'pen__floor';
+      ring.appendChild(floor);
+      slats = [];
+      data.forEach((d, b) => {
+        for (let j = 0; j < PER; j++) {
+          const theta = b * SEG + (j - (PER - 1) / 2) * STEP;
+          const pk = document.createElement('div');
+          pk.className = 'pk';
+          pk.dataset.b = b;
+          pk.style.setProperty('--j', j);
+          pk.style.setProperty('--ar', d.ar);
+          pk.style.transform = `rotateY(${theta.toFixed(3)}deg) translateZ(var(--R))`;
+          const inner = document.createElement('div');
+          inner.className = 'pk__in';
+          const f = document.createElement('div');
+          f.className = 'pk__f';
+          f.style.backgroundImage = `url("${d.img}")`;
+          const bk = document.createElement('div');
+          bk.className = 'pk__b';
+          inner.append(f, bk);
+          pk.appendChild(inner);
+          ring.appendChild(pk);
+          slats.push({ inner, f, theta: (theta * Math.PI) / 180, d: -1 });
+        }
+      });
+    };
+
+    const measure = () => {
+      R = Math.max(100, probe.offsetWidth);
+      k = 180 / (Math.PI * R); /* degrees per pixel of drag, so the front tracks your hand */
+      gsap.set(proxy, { x: rot / k });
+      if (drag) drag.update();
+      lastRot = null;
+    };
+
+    /* ---- draw ---- */
+    const render = () => {
+      ring.style.transform = `translateZ(calc(var(--R) * -1)) rotateX(var(--tilt)) rotateY(${rot.toFixed(3)}deg)`;
+      const r = (rot * Math.PI) / 180;
+      for (let i = 0; i < slats.length; i++) {
+        const s = slats[i];
+        const c = Math.cos(s.theta + r);
+        const d = c > -0.2 ? Math.min(0.78, (1 - c) * 0.62) : 0.78;
+        if (Math.abs(d - s.d) > 0.012) { s.f.style.setProperty('--d', d.toFixed(3)); s.d = d; }
+      }
+      words.style.transform = `rotate(${(rot * 0.5).toFixed(2)}deg)`;
+      const idx = ((Math.round(-rot / SEG) % NB) + NB) % NB;
+      if (idx !== active) setActive(idx);
+    };
+
+    const setActive = (i, instant) => {
+      const first = active === -1;
+      active = i;
+      curEl.textContent = two(i);
+      if (first || instant || reduce) {
+        nameEl.textContent = data[i].name; noteEl.textContent = data[i].note;
+        return;
+      }
+      gsap.killTweensOf([nameEl, noteEl]);
+      gsap.to([nameEl, noteEl], {
+        y: -14, opacity: 0, duration: 0.16, ease: 'power2.in', stagger: 0.03,
+        onComplete: () => {
+          nameEl.textContent = data[active].name; noteEl.textContent = data[active].note;
+          gsap.fromTo([nameEl, noteEl], { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'back.out(2)', stagger: 0.05 });
+        },
+      });
+      gsap.fromTo(curEl, { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+    };
+
+    /* ---- turning ---- */
+    const DWELL = 4.6;
+    let auto = null, resting = false, restT = null, inView = false, hovering = false, dragging = false, entered = reduce;
+    const turnTo = (targetRot, dur = 1.25) => {
+      gsap.killTweensOf(proxy);
+      if (reduce) { gsap.set(proxy, { x: targetRot / k }); return; }
+      gsap.to(proxy, { x: targetRot / k, duration: dur, ease: 'power3.inOut', onComplete: () => drag && drag.update() });
+    };
+    const goTo = (i) => turnTo(rot + wrap(-i * SEG - rot));
+    const step = (dir) => {
+      const base = Math.round(-rot / SEG);
+      turnTo(-(base + dir) * SEG);
+    };
+    const restart = () => {
+      if (reduce) return;
+      if (auto) auto.kill();
+      gsap.set(timer, { strokeDashoffset: 609.5 });
+      auto = gsap.to(timer, {
+        strokeDashoffset: 0, duration: DWELL, ease: 'none',
+        onComplete: () => { step(1); restart(); },
+      });
+      if (!(inView && entered) || hovering || resting || dragging) auto.pause();
+    };
+    const sync = () => {
+      if (!auto) return;
+      if (inView && entered && !hovering && !resting && !dragging) auto.resume(); else auto.pause();
+    };
+    const rest = () => {
+      resting = true; sync();
+      clearTimeout(restT);
+      restT = setTimeout(() => { resting = false; restart(); }, 8000);
+    };
+
+    $('.pen__prev', pen).addEventListener('click', () => { rest(); step(-1); });
+    $('.pen__next', pen).addEventListener('click', () => { rest(); step(1); });
+    pen.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); rest(); step(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); rest(); step(-1); }
+    });
+    [stage, $('.pen__ui', pen)].forEach((el) => {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hovering = true; sync(); } });
+      el.addEventListener('pointerleave', () => { hovering = false; sync(); });
+    });
+
+    build();
+    let drag = null;
+    measure();
+
+    /* grab the pen and spin it: it carries on with your throw, then settles facing a bay */
+    drag = Draggable.create(proxy, {
+      type: 'x',
+      trigger: stage,
+      inertia: !reduce,
+      allowNativeTouchScrolling: true,
+      dragClickables: true,
+      snap: (v) => (Math.round((v * k) / SEG) * SEG) / k,
+      onPressInit() { gsap.killTweensOf(proxy); this.update(); },
+      onPress() { rest(); },
+      onDragStart() { dragging = true; stage.classList.add('is-grabbing'); sync(); },
+      onRelease() {
+        dragging = false; stage.classList.remove('is-grabbing'); sync();
+        /* without the throw, still settle facing the nearest bay */
+        if (reduce) turnTo(Math.round((gsap.getProperty(proxy, 'x') * k) / SEG) * SEG);
+      },
+      onClick(e) {
+        const pk = e.target.closest && e.target.closest('.pk');
+        if (pk) { rest(); goTo(+pk.dataset.b); }
+      },
+    })[0];
+
+    setActive(0, true);
+    render();
+    F.whileVisible(stage, () => {
+      rot = gsap.getProperty(proxy, 'x') * k;
+      if (lastRot === null || Math.abs(rot - lastRot) > 0.005) { render(); lastRot = rot; }
+    }, '200px');
+
+    ScrollTrigger.create({
+      trigger: pen, start: 'top 85%', end: 'bottom 15%',
+      onToggle: (s) => { inView = s.isActive; sync(); },
+    });
+    restart();
+
+    if (!reduce) {
+      /* arrival: the pickets grow out of the ground all the way round, and the pen swings into place */
+      gsap.set(slats.map((s) => s.inner), { scaleY: 0 });
+      gsap.set(sign, { scale: 0, rotate: -120 });
+      ScrollTrigger.create({
+        trigger: pen, start: 'top 72%', once: true,
+        onEnter: () => {
+          gsap.fromTo(proxy, { x: 150 / k }, { x: 0, duration: 2.6, ease: 'expo.out', onComplete: () => drag.update() });
+          gsap.to(slats.map((s) => s.inner), {
+            scaleY: 1, duration: 1.2, ease: 'elastic.out(1, 0.75)',
+            stagger: (i) => 0.05 + (Math.abs(wrap((slats[i].theta * 180) / Math.PI + 150)) / 180) * 0.9,
+          });
+          gsap.to(sign, { scale: 1, rotate: 0, duration: 1.3, ease: 'back.out(1.7)', delay: 0.8 });
+          gsap.delayedCall(1.6, () => { entered = true; restart(); });
+        },
+      });
+    }
+
+    let rT, lastW = innerWidth;
+    addEventListener('resize', () => {
+      clearTimeout(rT);
+      rT = setTimeout(() => {
+        if ((innerWidth < 640) !== (lastW < 640)) {
+          build();
+          gsap.set(slats.map((s) => s.inner), { scaleY: 1 });
+        }
+        lastW = innerWidth;
+        measure();
+        render();
+      }, 150);
+    });
+  }
 
   /* =======================================================
      GROW — scroll grows a carrot from seed to table

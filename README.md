@@ -20,7 +20,7 @@ for example `npx serve .` or `python3 -m http.server`, and open the printed addr
 | Harvest tag | A kraft tag hanging on a string. It twirls in 3D to show each crop of the week, swings when you brush past, and can be dragged and flicked to the next crop |
 | Ribbons | Two crossing wavy text bands whose speed reacts to how fast you scroll |
 | Fresh from the fields | A harvest dial you turn yourself: drag or throw it, use the arrows or keys, or let it turn on its own. The crop's months light up on the ring |
-| Life on the farm | A painted picket fence over the animal photos. Pickets turn open as your hand runs along them; tap a bay to open its gate |
+| Life on the farm | A round 3D pen. Each round-topped picket carries a slice of a farm photo, so eight photos wrap all the way round. Grab it and spin it, throw it, tap a bay, use the arrows, or let it turn by itself. A round name sign in front follows along |
 | Meet your farmers | A portrait with a turning seal, linking to the farm's story |
 | Soil to table | A carrot that grows from seed to harvest as you scroll. Tap a step to jump to it |
 | Weekly box | Pick a size; produce is tossed into a wooden crate |
