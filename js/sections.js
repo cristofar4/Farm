@@ -12,12 +12,14 @@
      moonrise at the footer. The arc relaxes once you scroll.
      ======================================================= */
   F.initNav = () => {
-    const nav = $('#nav');
-    const arc = $('#arcPath'), line = $('.sunpath__line'), trace = $('.sunpath__trace');
-    const sun = $('.sunpath__sun'), core = $('.sunpath__core'), rays = $$('.sunpath__rays path'), bite = $('.sunpath__moonbite');
+    const nav = $('#nav'), pill = $('.nav__pill'), sky = $('.nav__sky'), fx = $('.nav__fx');
+    const arc = $('#arcPath'), line = $('.sunpath__line'), trace = $('.sunpath__trace'), svgEl = $('.sunpath');
+    const sun = $('.sunpath__sun'), core = $('.sunpath__core'), raysG = $('.sunpath__rays'), rays = $$('.sunpath__rays path'), bite = $('.sunpath__moonbite');
+    const glow = $('.sunpath__glow'), hop = $('.sunpath__hop'), ghost = $('.sunpath__ghost'), ghostIn = $('.sunpath__ghost-in'), leap = $('.sunpath__leap');
+    const sealRing = $('.nav__seal-ring');
     const links = $$('.sp-link');
     const offsets = links.map((l) => parseFloat(l.querySelector('textPath').getAttribute('startOffset')) / 100);
-    const state = { k: 0, p: 0.025, target: 0.025 };
+    const state = { k: 0, p: 0.025, target: 0.025, gx: 0, gy: 0, go: 0 };
     const shape = (k) => {
       const ey = lerp(80, 58, k), cy = lerp(-18, 26, k);
       return `M20,${ey.toFixed(2)} Q380,${cy.toFixed(2)} 740,${ey.toFixed(2)}`;
@@ -29,8 +31,8 @@
       c.setAttribute('r', 3.2); ticksG.appendChild(c); return c;
     });
 
-    /* letters ride a wave across the arc on hover */
-    links.forEach((l) => {
+    /* letters ride a wave across the arc */
+    const waves = links.map((l) => {
       const text = l.querySelector('text'), tp = l.querySelector('textPath');
       const base = parseFloat(text.getAttribute('dy')) || 0;
       text.removeAttribute('dy');
@@ -48,32 +50,99 @@
         });
       };
       apply();
-      l.addEventListener('mouseenter', () => { if (!reduce) gsap.fromTo(o, { t: 0 }, { t: 1, duration: 0.75, ease: 'none', onUpdate: apply }); });
       l.setAttribute('aria-label', chars.join(''));
+      return (delay = 0) => { if (!reduce) gsap.fromTo(o, { t: 0 }, { t: 1, duration: 0.75, ease: 'none', delay, onUpdate: apply, overwrite: true }); };
     });
 
-    let lastD = '', L = 1;
+    /* ---- the sky inside the pill: dawn, noon, golden hour, dusk, night ---- */
+    const SKY = [
+      [0, '#f9dfca', '#f6ebdc'], [0.22, '#f7ecd9', '#f5efe1'], [0.5, '#f5efe1', '#f9f4e8'],
+      [0.76, '#f8e4c2', '#f5ecdb'], [0.9, '#f3d0b6', '#ecd6c8'], [1, '#e9c2ad', '#e2c9bd'],
+    ];
+    const NIGHT = ['#0e2c24', '#0a231c'];
+    const skyAt = (p) => {
+      for (let i = 0; i < SKY.length - 1; i++) {
+        const a = SKY[i], b = SKY[i + 1];
+        if (p <= b[0]) {
+          const f = clamp((p - a[0]) / (b[0] - a[0]), 0, 1);
+          return [gsap.utils.interpolate(a[1], b[1], f), gsap.utils.interpolate(a[2], b[2], f)];
+        }
+      }
+      return [SKY[SKY.length - 1][1], SKY[SKY.length - 1][2]];
+    };
+
+    /* ---- farm time under the wordmark, on rolling digits ---- */
+    const clockEl = $('.nav__clock'), phaseEl = $('.nav__phase');
+    const strips = [];
+    [0, 1, ':', 2, 3].forEach((d) => {
+      if (d === ':') { const c = document.createElement('span'); c.className = 'dg-colon'; c.textContent = ':'; clockEl.appendChild(c); return; }
+      const dg = document.createElement('span'); dg.className = 'dg';
+      const st = document.createElement('span'); st.className = 'dg__strip';
+      st.innerHTML = '0123456789'.split('').map((n) => `<span>${n}</span>`).join('');
+      dg.appendChild(st); clockEl.appendChild(dg); strips.push({ el: st, v: -1 });
+    });
+    const PHASES = [[420, 'Sunrise'], [660, 'Morning'], [840, 'Midday'], [1050, 'Afternoon'], [1170, 'Golden hour'], [1230, 'Dusk'], [1e9, 'Moonrise']];
+    let lastMin = -1, lastPhase = '';
+    const setTime = (p) => {
+      const mins = Math.round(lerp(340, 1272, clamp((p - 0.025) / 0.95, 0, 1)));
+      if (mins === lastMin) return;
+      lastMin = mins;
+      const h = Math.floor(mins / 60), m = mins % 60;
+      [Math.floor(h / 10), h % 10, Math.floor(m / 10), m % 10].forEach((v, i) => {
+        if (strips[i].v !== v) { strips[i].el.style.setProperty('--d', v); strips[i].v = v; }
+      });
+      const ph = PHASES.find((x) => mins < x[0])[1];
+      if (ph !== lastPhase) {
+        const first = !lastPhase; lastPhase = ph;
+        if (first || reduce) phaseEl.textContent = ph;
+        else gsap.timeline()
+          .to(phaseEl, { yPercent: -110, opacity: 0, duration: 0.25, ease: 'power2.in' })
+          .add(() => { phaseEl.textContent = ph; })
+          .fromTo(phaseEl, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
+      }
+    };
+
+    let lastD = '', L = 1, night = 0;
     const sunColors = ['#f39a4a', '#f6b23c', '#f6c445', '#f6b23c', '#ef7a37', '#e5622a'];
+    const ptAt = (f) => arc.getPointAtLength(clamp(f, 0, 1) * L);
     const render = () => {
       const d = shape(state.k);
       if (d !== lastD) {
         arc.setAttribute('d', d); line.setAttribute('d', d); trace.setAttribute('d', d);
         lastD = d; L = arc.getTotalLength();
-        ticks.forEach((c, i) => { const pt = arc.getPointAtLength(offsets[i] * L); c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2)); });
+        ticks.forEach((c, i) => { const pt = ptAt(offsets[i]); c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2)); });
       }
-      const pt = arc.getPointAtLength(clamp(state.p, 0, 1) * L);
+      const p = clamp(state.p, 0, 1), pt = ptAt(p);
       sun.setAttribute('transform', `translate(${pt.x.toFixed(2)},${pt.y.toFixed(2)})`);
-      trace.style.strokeDasharray = `${(state.p * L).toFixed(1)} 3000`;
-      ticks.forEach((c, i) => c.classList.toggle('is-on', state.p >= offsets[i] - 0.004));
-      const moon = clamp((state.p - 0.925) / 0.045, 0, 1);
-      const col = gsap.utils.interpolate(gsap.utils.interpolate(sunColors, clamp(state.p, 0, 1)), '#24476b', moon);
+      trace.style.strokeDasharray = `${(p * L).toFixed(1)} 3000`;
+      ticks.forEach((c, i) => c.classList.toggle('is-on', p >= offsets[i] - 0.004));
+      const moon = clamp((p - 0.925) / 0.045, 0, 1);
+      const col = gsap.utils.interpolate(gsap.utils.interpolate(sunColors, p), '#e9e4cf', moon);
       core.style.fill = col;
       rays.forEach((r) => { r.style.stroke = col; r.style.opacity = 1 - moon; });
       bite.setAttribute('cx', lerp(40, 6.5, moon).toFixed(2));
+
+      night = clamp((p - 0.915) / 0.035, 0, 1);
+      const nk = night * night * (3 - 2 * night);
+      const day = skyAt(p);
+      const a = gsap.utils.interpolate(day[0], NIGHT[0], nk), b = gsap.utils.interpolate(day[1], NIGHT[1], nk);
+      const ink = clamp((nk - 0.4) / 0.1, 0, 1);
+      const sr = svgEl.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+      const sx = sr.width ? sr.left + (pt.x / 760) * sr.width - pr.left : pr.width / 2;
+      const warm = (1 - night) * 0.6;
+      sky.style.background =
+        `radial-gradient(220px 120px at ${sx.toFixed(0)}px 30%, rgba(255,206,120,${warm.toFixed(3)}), rgba(255,206,120,0) 70%),` +
+        `linear-gradient(90deg, ${a}, ${b})`;
+      nav.style.setProperty('--ink', gsap.utils.interpolate('#0f3b2a', '#f5efe1', ink));
+      nav.style.setProperty('--halo', gsap.utils.interpolate('rgba(245,239,225,0.82)', 'rgba(12,40,32,0.9)', ink));
+      nav.style.setProperty('--line', gsap.utils.interpolate('rgba(15,59,42,0.4)', 'rgba(245,239,225,0.35)', ink));
+      nav.style.setProperty('--tick', gsap.utils.interpolate('#f5efe1', '#0c2820', ink));
+      nav.classList.toggle('is-night', night > 0.5);
+      setTime(p);
     };
 
     /* map scroll position onto the arc, section by section */
-    const anchors = links.map((l, i) => ({ el: document.getElementById(l.dataset.target), off: offsets[i], link: l, top: 0 }));
+    const anchors = links.map((l, i) => ({ el: document.getElementById(l.dataset.target), off: offsets[i], link: l, i, top: 0 }));
     let pts = [];
     const measure = () => {
       const max = ScrollTrigger.maxScroll(window);
@@ -85,7 +154,7 @@
     ScrollTrigger.addEventListener('refresh', measure);
     measure();
 
-    let active = null;
+    let active = null, activeI = -1;
     const update = () => {
       const y = scrollY;
       let p = pts[pts.length - 1].p;
@@ -93,22 +162,150 @@
         if (y <= pts[i + 1].y) { p = lerp(pts[i].p, pts[i + 1].p, clamp((y - pts[i].y) / (pts[i + 1].y - pts[i].y), 0, 1)); break; }
       }
       state.target = p;
-      let cur = null;
-      anchors.forEach((a) => { if (y >= a.top - innerHeight * 0.45) cur = a.link; });
-      if (cur !== active) { links.forEach((l) => l.classList.toggle('is-active', l === cur)); active = cur; }
+      let cur = null, ci = -1;
+      anchors.forEach((a) => { if (y >= a.top - innerHeight * 0.45) { cur = a.link; ci = a.i; } });
+      if (cur !== active) {
+        links.forEach((l) => l.classList.toggle('is-active', l === cur));
+        active = cur; activeI = ci;
+        if (cur) waves[ci](0.1);
+      }
     };
 
-    let lastP = -1, lastK = -1, condensed = false;
+    /* ---- hover: a ghost sun waits at the link, the path it would take is drawn ---- */
+    gsap.set(ghostIn, { scale: 0, svgOrigin: '0 0' });
+    gsap.set(leap, { opacity: 0 });
+    let hopLen = 0, hovered = -1;
+    const showHop = (i) => {
+      hovered = i;
+      const T = ptAt(offsets[i]), S = ptAt(state.p);
+      ghost.setAttribute('transform', `translate(${T.x.toFixed(1)},${T.y.toFixed(1)})`);
+      gsap.to(ghostIn, { scale: 1, duration: 0.55, ease: 'back.out(2.6)', overwrite: true });
+      if (Math.abs(T.x - S.x) < 24) { gsap.set(hop, { opacity: 0 }); return; }
+      const mx = (S.x + T.x) / 2, my = Math.min(S.y, T.y) - 26 - Math.abs(T.x - S.x) * 0.07;
+      hop.setAttribute('d', `M${S.x.toFixed(1)},${S.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${T.x.toFixed(1)},${T.y.toFixed(1)}`);
+      hopLen = hop.getTotalLength();
+      gsap.fromTo(hop, { strokeDasharray: `${hopLen} ${hopLen + 20}`, strokeDashoffset: hopLen + 10, opacity: 1 },
+        { strokeDashoffset: 0, duration: 0.6, ease: 'power3.out', overwrite: true });
+    };
+    const hideHop = () => {
+      hovered = -1;
+      gsap.to(ghostIn, { scale: 0, duration: 0.35, ease: 'power2.in', overwrite: true });
+      gsap.to(hop, { strokeDashoffset: -hopLen, opacity: 0, duration: 0.45, ease: 'power2.in', overwrite: true });
+    };
+    links.forEach((l, i) => {
+      l.addEventListener('mouseenter', () => { waves[i](); if (!reduce) showHop(i); });
+      l.addEventListener('mouseleave', () => { if (!reduce) hideHop(); });
+      l.addEventListener('focus', () => { if (!reduce) showHop(i); });
+      l.addEventListener('blur', () => { if (!reduce) hideHop(); });
+      /* click: a spark of the sun leaps along that path ahead of the real one */
+      l.addEventListener('click', () => {
+        if (reduce || hovered !== i || !hopLen || +hop.style.opacity === 0) return;
+        const o = { t: 0 }, len = hopLen;
+        gsap.timeline()
+          .set(leap, { opacity: 1 })
+          .to(o, {
+            t: 1, duration: 0.7, ease: 'power2.inOut',
+            onUpdate: () => { const q = hop.getPointAtLength(o.t * len); leap.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); },
+          })
+          .to(ghostIn, { scale: 2.4, opacity: 0, duration: 0.6, ease: 'power2.out' })
+          .to(leap, { opacity: 0, duration: 0.3 }, '<')
+          .set(ghostIn, { scale: 0, opacity: 1 });
+      });
+    });
+
+    /* ---- birds cross the sky by day, shooting stars by night ---- */
+    const starsG = $('.nav__stars'), birdsG = $('.nav__birds'), comet = $('.nav__comet');
+    const rnd = F.rng(31);
+    let FW = 0, FH = 0, stars = [];
+    const sizeFx = () => {
+      FW = pill.offsetWidth; FH = pill.offsetHeight;
+      fx.setAttribute('viewBox', `0 0 ${FW} ${FH}`);
+      starsG.innerHTML = '';
+      stars = Array.from({ length: Math.round(FW / 46) }, () => {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', (rnd() * FW).toFixed(1)); c.setAttribute('cy', (6 + rnd() * (FH - 12)).toFixed(1));
+        c.setAttribute('r', (0.6 + rnd() * 0.9).toFixed(2)); c.style.opacity = 0;
+        starsG.appendChild(c);
+        return { el: c, ph: rnd() * 6.28, sp: 1 + rnd() * 2.2 };
+      });
+    };
+    sizeFx();
+    addEventListener('resize', sizeFx);
+    let condensed = false;
+    const UP = 'M-5.5,0 Q-2.6,-3.6 0,0 Q2.6,-3.6 5.5,0', DOWN = 'M-5.5,-1.4 Q-2.6,1.8 0,0 Q2.6,1.8 5.5,-1.4';
+    const flock = () => {
+      if (condensed && night < 0.2 && !document.hidden) {
+        const g = document.createElementNS(NS, 'g');
+        const ltr = Math.random() > 0.5, n = 3 + Math.floor(Math.random() * 2);
+        const birds = Array.from({ length: n }, (_, i) => {
+          const b = document.createElementNS(NS, 'path');
+          b.setAttribute('d', UP);
+          b.setAttribute('transform', `translate(${(i * 11 * (ltr ? -1 : 1)).toFixed(1)},${((i % 2 ? 5 : 0) + i * 1.5).toFixed(1)}) scale(${(1 - i * 0.08).toFixed(2)})`);
+          g.appendChild(b);
+          gsap.to(b, { attr: { d: DOWN }, duration: 0.16 + i * 0.02, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: i * 0.06 });
+          return b;
+        });
+        birdsG.appendChild(g);
+        const y0 = 8 + Math.random() * 10, o = { x: ltr ? -50 : FW + 50 };
+        gsap.to(o, {
+          x: ltr ? FW + 50 : -50, duration: 6 + Math.random() * 2.5, ease: 'none',
+          onUpdate: () => g.setAttribute('transform', `translate(${o.x.toFixed(1)},${(y0 + Math.sin(o.x / 60) * 3).toFixed(1)})`),
+          onComplete: () => { birds.forEach((b) => gsap.killTweensOf(b)); g.remove(); },
+        });
+      }
+      gsap.delayedCall(8 + Math.random() * 7, flock);
+    };
+    const shoot = () => {
+      if (condensed && night > 0.7 && !document.hidden) {
+        const x0 = FW * (0.3 + Math.random() * 0.6), y0 = 4 + Math.random() * 10, dx = -(90 + Math.random() * 60), dy = 26 + Math.random() * 14;
+        const o = { t: 0 };
+        gsap.to(o, {
+          t: 1, duration: 0.85, ease: 'power1.in',
+          onUpdate: () => {
+            const h = o.t, tl = Math.max(0, o.t - 0.35);
+            comet.setAttribute('x1', (x0 + dx * h).toFixed(1)); comet.setAttribute('y1', (y0 + dy * h).toFixed(1));
+            comet.setAttribute('x2', (x0 + dx * tl).toFixed(1)); comet.setAttribute('y2', (y0 + dy * tl).toFixed(1));
+            comet.style.opacity = Math.sin(Math.PI * o.t).toFixed(3);
+          },
+        });
+      }
+      gsap.delayedCall(4 + Math.random() * 5, shoot);
+    };
+    if (!reduce) { gsap.delayedCall(3, flock); gsap.delayedCall(2, shoot); }
+
+    let lastP = -1, lastK = -1, rayA = 0, sealA = 0, rayS = 1;
     gsap.ticker.add(() => {
       const c = scrollY > 140;
       if (c !== condensed) {
         condensed = c;
         nav.classList.toggle('is-condensed', c);
         gsap.to(state, { k: c ? 1 : 0, duration: reduce ? 0 : 1, ease: 'power3.inOut', overwrite: true });
+        if (c) waves.forEach((w, i) => w(0.25 + i * 0.07));
+        lastP = -1;
       }
       update();
       state.p = reduce ? state.target : lerp(state.p, state.target, 0.075);
       if (Math.abs(state.p - lastP) > 0.0002 || state.k !== lastK) { render(); lastP = state.p; lastK = state.k; }
+
+      /* the light under the section you are in */
+      const tgt = activeI >= 0 ? ptAt(offsets[activeI]) : ptAt(0.025);
+      state.gx = lerp(state.gx, tgt.x, 0.12); state.gy = lerp(state.gy, tgt.y + 16, 0.12);
+      state.go = lerp(state.go, activeI >= 0 ? 1 - night * 0.55 : 0, 0.08);
+      glow.setAttribute('cx', state.gx.toFixed(1)); glow.setAttribute('cy', state.gy.toFixed(1));
+      glow.style.opacity = state.go.toFixed(3);
+
+      if (reduce) return;
+      /* scroll faster and the sun burns brighter, the seal spins */
+      const v = Math.min(Math.abs(F.velocity || 0), 60);
+      rayA = (rayA + 0.45 + v * 0.16) % 360;
+      rayS = lerp(rayS, 1 + v / 70, 0.15);
+      raysG.setAttribute('transform', `rotate(${rayA.toFixed(1)}) scale(${rayS.toFixed(3)})`);
+      sealA = (sealA + 0.33 + v * 0.09) % 360;
+      sealRing.style.transform = `rotate(${sealA.toFixed(1)}deg)`;
+      if (night > 0 && condensed) {
+        const t = gsap.ticker.time;
+        stars.forEach((s) => { s.el.style.opacity = (night * (0.35 + 0.65 * Math.abs(Math.sin(t * s.sp + s.ph)))).toFixed(3); });
+      } else if (stars.length && stars[0].el.style.opacity !== '0') stars.forEach((s) => { s.el.style.opacity = 0; });
     });
 
     /* ---- Mobile: sunrise menu ---- */
@@ -184,7 +381,13 @@
       gsap.to(wind, { inf: 1, duration: 0.6, overwrite: 'auto' });
     });
     hero.addEventListener('pointerleave', () => gsap.to(wind, { inf: 0, duration: 1.4, overwrite: 'auto' }));
-    ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: (s) => { wind.scroll = s.progress; } });
+    /* furrows sink as the field leaves; when the hero is stacked (tablet/phone) wait
+       until the photo itself starts to leave, so it reads whole while you look at it */
+    const fieldTop = () => (innerWidth <= 960 ? Math.max(0, field.getBoundingClientRect().top - hero.getBoundingClientRect().top) : 0);
+    ScrollTrigger.create({
+      trigger: hero, start: () => `top+=${fieldTop()} top`, end: 'bottom top', invalidateOnRefresh: true,
+      onUpdate: (s) => { wind.scroll = s.progress; },
+    });
 
     if (!reduce) {
       F.whileVisible(hero, () => {
@@ -201,21 +404,145 @@
       gsap.to('.hero__seal', { y: -120, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
     }
 
-    /* the swinging harvest tag */
-    const tag = $('.harvest-tag'), card = $('.harvest-tag__card');
-    const swing = { a: 0, v: 0, on: false };
-    let lastX = null;
-    card.addEventListener('pointermove', (e) => {
-      if (lastX !== null) swing.v += clamp(e.clientX - lastX, -30, 30) * 0.05;
-      lastX = e.clientX;
+    /* ---- the harvest tag: twirls on its string to show each crop ---- */
+    const HARVEST = [
+      { name: 'Vine tomatoes', img: 'harvest-tomato', price: '$4', unit: 'punnet', picked: [6, 10] },
+      { name: 'Farm carrots', img: 'carrots', price: '$3', unit: 'bunch', picked: [5, 40] },
+      { name: 'Strawberries', img: 'strawberries', price: '$5', unit: 'punnet', picked: [6, 25] },
+      { name: 'Leafy greens', img: 'greens', price: '$3', unit: 'bag', picked: [5, 55] },
+    ];
+    const DWELL = 5;
+    const tag = $('.htag'), swingEl = $('.htag__swing'), spin = $('.htag__spin');
+    const faces = $$('.htag__face'), bars = $$('.htag__timer i');
+    const swing = { a: 0, v: 0, target: 0, on: false, drag: false };
+    let cur = 0, side = 0, rotY = 0, busy = false, hovering = false, visible = true;
+
+    const two = (n) => String(n).padStart(2, '0');
+    const agoText = (h) => {
+      const now = new Date(), t = new Date(now);
+      t.setHours(h.picked[0], h.picked[1], 0, 0);
+      const at = `${two(h.picked[0])}:${two(h.picked[1])}`;
+      const mins = Math.round((now - t) / 60000);
+      const span = (m) => `${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m`;
+      if (mins < 0) return `picking at ${at} · in ${span(-mins)}`;
+      if (mins < 600) return `picked ${at} · ${span(mins)} ago`;
+      return `picked at ${at} today`;
+    };
+    const fill = (f, i) => {
+      const h = HARVEST[i];
+      f._i = i;
+      const img = $('.htag__photo img', f);
+      img.src = `assets/img/${h.img}.webp`; img.alt = h.name;
+      $('.htag__name', f).textContent = h.name;
+      $('.htag__price', f).innerHTML = `${h.price}<small>${h.unit}</small>`;
+      $('.htag__ago', f).textContent = agoText(h);
+      $('.htag__add', f).setAttribute('aria-label', `Add ${h.name} to basket`);
+      $$('.htag__dot', f).forEach((d, j) => { d.classList.toggle('is-on', j === i); d.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    };
+    const setFaceHidden = (f, hidden) => {
+      f.inert = hidden;
+      if (hidden) f.setAttribute('aria-hidden', 'true'); else f.removeAttribute('aria-hidden');
+    };
+
+    const prog = { t: 0 };
+    const timer = gsap.to(prog, {
+      t: 1, duration: DWELL, ease: 'none', paused: true,
+      onUpdate: () => bars.forEach((b) => { b.style.transform = `scaleX(${prog.t.toFixed(4)})`; }),
+      onComplete: () => goTo((cur + 1) % HARVEST.length, 1),
     });
-    card.addEventListener('pointerleave', () => { lastX = null; });
+    const runTimer = () => { timer.restart(); if (hovering || !visible || !swing.on || reduce) timer.pause(); };
+
+    function goTo(i, dir) {
+      if (i === cur || busy) return;
+      dir = dir || (i > cur ? 1 : -1);
+      const next = faces[1 - side];
+      fill(next, i);
+      cur = i; side = 1 - side; rotY += 180 * dir;
+      setFaceHidden(faces[side], false); setFaceHidden(faces[1 - side], true);
+      busy = true;
+      gsap.delayedCall(reduce ? 0 : 0.6, () => { busy = false; });
+      swing.v += dir * (reduce ? 0 : 1.1);
+      gsap.to(spin, { rotationY: rotY, duration: reduce ? 0 : 1.7, ease: 'elastic.out(1, 0.45)', overwrite: true });
+      runTimer();
+    }
+
+    faces.forEach((f) => {
+      const dots = $('.htag__dots', f);
+      HARVEST.forEach((h, i) => {
+        const d = document.createElement('button');
+        d.type = 'button'; d.className = 'htag__dot'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', h.name);
+        d.addEventListener('click', () => goTo(i));
+        dots.appendChild(d);
+      });
+      $('.htag__add', f).addEventListener('click', (e) => {
+        const h = HARVEST[f._i];
+        F.addToBasket(1, $('.htag__photo', f), `assets/img/${h.img}.webp`);
+        F.leafBurst(e.clientX || 0, e.clientY || 0, 7);
+        swing.v -= 1.4;
+      });
+    });
+    fill(faces[0], 0); fill(faces[1], 1);
+    setFaceHidden(faces[1], true);
+    setInterval(() => faces.forEach((f) => { $('.htag__ago', f).textContent = agoText(HARVEST[f._i]); }), 30000);
+
+    tag.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hovering = true; timer.pause(); } });
+    tag.addEventListener('pointerleave', () => { hovering = false; if (swing.on && visible && !swing.drag) timer.play(); });
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (!visible) timer.pause(); else if (swing.on && !hovering) timer.play();
+    }).observe(tag);
+
+    /* the cursor's wind */
+    let lastPX = null;
+    hero.addEventListener('pointermove', (e) => {
+      if (swing.drag || e.pointerType === 'touch') return;
+      const r = tag.getBoundingClientRect();
+      const near = e.clientX > r.left - 90 && e.clientX < r.right + 90 && e.clientY > r.top - 40 && e.clientY < r.bottom + 60;
+      if (lastPX !== null && near) swing.v += clamp(e.clientX - lastPX, -30, 30) * 0.03;
+      lastPX = e.clientX;
+    });
+    hero.addEventListener('pointerleave', () => { lastPX = null; });
+
+    /* pull it: drag to swing, flick to send it twirling */
+    let flick = [];
+    const pivot = () => { const r = tag.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top }; };
+    swingEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('a, button') || !swing.on) return;
+      swing.drag = true; tag.classList.add('is-grabbing'); timer.pause();
+      swingEl.setPointerCapture(e.pointerId);
+      flick = [{ x: e.clientX, t: performance.now() }];
+      e.preventDefault();
+    });
+    swingEl.addEventListener('pointermove', (e) => {
+      if (!swing.drag) return;
+      const pv = pivot();
+      const ang = (Math.atan2(e.clientX - pv.x, Math.max(40, e.clientY - pv.y)) * 180) / Math.PI;
+      swing.target = clamp(-ang, -38, 38);
+      flick.push({ x: e.clientX, t: performance.now() });
+      if (flick.length > 6) flick.shift();
+    });
+    const drop = () => {
+      if (!swing.drag) return;
+      swing.drag = false; tag.classList.remove('is-grabbing');
+      const a = flick[0], b = flick[flick.length - 1];
+      const vx = b && a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+      if (Math.abs(vx) > 0.9) goTo((cur + (vx > 0 ? 1 : HARVEST.length - 1)) % HARVEST.length, vx > 0 ? 1 : -1);
+      else if (!hovering && visible) timer.play();
+    };
+    swingEl.addEventListener('pointerup', drop);
+    swingEl.addEventListener('pointercancel', drop);
+
     F.whileVisible(hero, () => {
       if (!swing.on) return;
-      const idle = reduce ? 0 : Math.sin(gsap.ticker.time * 1.3) * 2.2;
-      swing.v += -swing.a * 0.025; swing.v *= 0.95; swing.a += swing.v;
-      tag.style.transform = `rotate(${(idle + swing.a).toFixed(2)}deg)`;
+      if (swing.drag) { const na = lerp(swing.a, swing.target, 0.3); swing.v = na - swing.a; swing.a = na; }
+      else { swing.v += -swing.a * 0.009; swing.v *= 0.972; swing.a += swing.v; }
+      const idle = reduce ? 0 : Math.sin(gsap.ticker.time * 1.15) * 1.4;
+      swingEl.style.transform = `rotate(${(idle + swing.a).toFixed(2)}deg)`;
+      const ry = gsap.getProperty(spin, 'rotationY') || 0;
+      const sh = clamp(50 + Math.sin((ry * Math.PI) / 180) * 40 + (idle + swing.a) * 2.2, 0, 100);
+      faces.forEach((f) => f.style.setProperty('--sheen', sh.toFixed(1) + '%'));
     });
+    const tagReady = () => { swing.on = true; runTimer(); };
 
     const swash = $('.hero__swash path');
     F.prepDraw(swash);
@@ -224,7 +551,7 @@
       if (reduce) {
         gsap.set(swash, { strokeDashoffset: 0 });
         $$('.hl').forEach((h) => h.classList.add('is-open'));
-        swing.on = true;
+        tagReady();
         return;
       }
       gsap.timeline()
@@ -235,7 +562,8 @@
         .from(['.hero__eyebrow', '.hero__lede', '.hero__ctas', '.hero__sign'], { y: 26, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.5)
         .from(['.nav__logo', '.nav__path', '.nav__actions'], { y: -30, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.4)
         .from('.hero__seal', { scale: 0, rotate: -140, duration: 1.5, ease: 'back.out(1.5)' }, 0.75)
-        .from(tag, { y: -480, rotate: 14, duration: 1.8, ease: 'elastic.out(1, 0.5)', onComplete: () => { gsap.set(tag, { clearProps: 'transform' }); swing.on = true; } }, 0.85)
+        .from(tag, { y: -560, duration: 1.6, ease: 'elastic.out(1, 0.55)', onComplete: () => { gsap.set(tag, { clearProps: 'transform' }); tagReady(); } }, 0.85)
+        .from(spin, { rotationY: -540, duration: 2.4, ease: 'expo.out' }, 0.85)
         .from('.hero__note', { opacity: 0, y: 14, duration: 0.8 }, 1.7)
         .from('.ribbons', { opacity: 0, y: 60, duration: 1.2, ease: 'power3.out' }, 1.0);
     };
@@ -302,9 +630,9 @@
   };
 
   /* =======================================================
-     HARVEST CLOCK — a giant almanac wheel rising like the
-     sun. Scroll turns the seasons; each crop comes round to
-     "now" at its peak month
+     HARVEST CLOCK — an almanac dial you turn by hand. Grab
+     it, throw it, tap a crop or use the arrows; each crop
+     comes round to "now" at its peak month
      ======================================================= */
   const PRODUCE = [
     { name: 'Leafy greens', img: 'greens', short: 'greens', month: 3, start: 2, span: 4, season: 'Mar – Jun', note: 'Chard, spinach and kale, cut in the cool of the morning and in your kitchen by lunch.' },
@@ -317,29 +645,35 @@
   F.PRODUCE = PRODUCE;
 
   F.initClock = () => {
-    const sec = $('.clock'), wheel = $('.clock__wheel'), itemsWrap = $('.clock__items'), monthsG = $('.clock__months');
-    const info = $('.clock__info'), seasonArc = $('.clock__ring-season'), monthBg = $('.clock__month');
+    gsap.registerPlugin(Draggable, InertiaPlugin);
+    const sec = $('.clock'), dial = $('.clock__dial'), itemsWrap = $('.clock__items'), monthsG = $('.clock__months');
+    const info = $('.clock__info'), seasonArc = $('.clock__ring-season'), photos = $('.clock__photos'), monthEl = $('.clock__month');
+    const curEl = $('.clock__cur'), timerC = $('.clock__ring-timer circle');
     const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const n = PRODUCE.length, two = (v) => String(v).padStart(2, '0');
+    $('.clock__total').textContent = two(n);
 
     M.forEach((m, i) => {
       const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', 500); t.setAttribute('y', 26); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+      t.setAttribute('x', 500); t.setAttribute('y', 45); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
       t.setAttribute('transform', `rotate(${i * 30} 500 500)`); t.textContent = m;
       const l = document.createElementNS(NS, 'line');
-      l.setAttribute('x1', 500); l.setAttribute('x2', 500); l.setAttribute('y1', 6); l.setAttribute('y2', 20);
+      l.setAttribute('x1', 500); l.setAttribute('x2', 500); l.setAttribute('y1', 22); l.setAttribute('y2', 34);
       l.setAttribute('transform', `rotate(${i * 30 + 15} 500 500)`);
       monthsG.append(t, l);
     });
 
     const angles = PRODUCE.map((p) => p.month * 30);
-    const els = PRODUCE.map((p, i) => {
+    const items = PRODUCE.map((p, i) => {
       const d = document.createElement('div');
-      d.className = 'clock__item';
-      d.innerHTML = `<img src="assets/img/${p.img}.webp" alt=""><span>${p.short}</span>`;
+      d.className = 'clock__item'; d.dataset.i = i;
+      d.setAttribute('role', 'button'); d.setAttribute('tabindex', '0'); d.setAttribute('aria-label', `Turn to ${p.name}`);
+      d.innerHTML = `<img src="assets/img/${p.img}.webp" alt="" draggable="false"><span>${p.short}</span>`;
       const a = (angles[i] * Math.PI) / 180;
-      d.style.left = `${50 + 37 * Math.sin(a)}%`;
-      d.style.top = `${50 - 37 * Math.cos(a)}%`;
+      d.style.left = `${50 + 32.5 * Math.sin(a)}%`;
+      d.style.top = `${50 - 32.5 * Math.cos(a)}%`;
+      d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rest(); goTo(i); } });
       itemsWrap.appendChild(d);
       return d;
     });
@@ -348,20 +682,34 @@
       const b = document.createElement('div');
       b.className = 'ci';
       b.innerHTML =
-        `<p class="ci__meta"><span>No. 0${i + 1}</span><i></i><span>In season ${p.season}</span></p>` +
+        `<p class="ci__meta"><span>No. ${two(i + 1)}</span><i></i><span>In season ${p.season}</span></p>` +
         `<h3 class="ci__name">${F.splitChars(p.name)}</h3>` +
         `<p class="ci__note">${p.note}</p>` +
-        `<button class="ci__add" type="button">Add to basket <svg aria-hidden="true"><use href="#i-plus"/></svg></button>`;
-      b.querySelector('.ci__add').addEventListener('click', (e) => F.addToBasket(1, e.currentTarget, `assets/img/${p.img}.webp`));
+        `<button class="btn btn--forest btn--sm ci__add" type="button"><span class="btn__fill"></span><span class="btn__text">Add to basket <svg aria-hidden="true"><use href="#i-plus"/></svg></span></button>`;
+      const add = b.querySelector('.ci__add');
+      add.addEventListener('click', () => F.addToBasket(1, add, `assets/img/${p.img}.webp`));
       info.appendChild(b);
+      F.wireButton(add);
+      add.setAttribute('aria-label', `Add ${p.name} to basket`);
       return b;
     });
 
-    const C = 2 * Math.PI * 475;
+    const C = 2 * Math.PI * 455;
     const setSeason = (p, instant) => {
       const len = (p.span / 12) * C;
       const rot = -90 + p.start * 30 - 15;
       gsap.to(seasonArc, { attr: { 'stroke-dasharray': `${len.toFixed(1)} ${C.toFixed(1)}` }, rotation: rot, svgOrigin: '500 500', duration: instant ? 0 : 0.9, ease: 'power3.inOut', overwrite: true });
+    };
+    const showPhoto = (p, instant) => {
+      const img = document.createElement('img');
+      img.src = `assets/img/${p.img}.webp`; img.alt = '';
+      photos.appendChild(img);
+      const old = Array.from(photos.children).slice(0, -1);
+      if (instant || reduce) { old.forEach((o) => o.remove()); return; }
+      gsap.fromTo(img, { clipPath: 'circle(0% at 50% 100%)', scale: 1.25 }, {
+        clipPath: 'circle(142% at 50% 100%)', scale: 1, duration: 1.1, ease: 'power3.inOut',
+        onComplete: () => old.forEach((o) => o.remove()),
+      });
     };
 
     let active = -1;
@@ -371,158 +719,267 @@
       const sub = (b) => b.querySelectorAll('.ci__meta, .ci__note, .ci__add');
       if (prev >= 0) {
         const pb = blocks[prev];
-        gsap.to(pb.querySelectorAll('.c'), { yPercent: -115, duration: 0.45, ease: 'power3.in', stagger: 0.012, overwrite: true });
+        gsap.to(pb.querySelectorAll('.c'), { yPercent: -115, duration: 0.4, ease: 'power3.in', stagger: 0.01, overwrite: true });
         gsap.to(sub(pb), { opacity: 0, y: -12, duration: 0.3, overwrite: true });
-        gsap.delayedCall(0.6, () => { if (active !== prev) pb.classList.remove('is-active'); });
+        gsap.delayedCall(0.55, () => { if (active !== prev) pb.classList.remove('is-active'); });
+        items[prev].classList.remove('is-active');
       }
       const b = blocks[i];
       b.classList.add('is-active');
-      const d = prev >= 0 && !instant ? 0.28 : 0;
-      gsap.fromTo(b.querySelectorAll('.c'), { yPercent: 115 }, { yPercent: 0, duration: instant ? 0 : 1, ease: 'expo.out', stagger: 0.022, delay: d, overwrite: true });
-      gsap.fromTo(sub(b), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: instant ? 0 : 0.8, ease: 'power3.out', stagger: 0.08, delay: d + 0.12, overwrite: true });
+      items[i].classList.add('is-active');
+      const d = prev >= 0 && !instant ? 0.25 : 0;
+      gsap.fromTo(b.querySelectorAll('.c'), { yPercent: 115 }, { yPercent: 0, duration: instant ? 0 : 0.95, ease: 'expo.out', stagger: 0.02, delay: d, overwrite: true });
+      gsap.fromTo(sub(b), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: instant ? 0 : 0.8, ease: 'power3.out', stagger: 0.08, delay: d + 0.1, overwrite: true });
       setSeason(PRODUCE[i], instant);
-      monthBg.textContent = FULL[PRODUCE[i].month];
-      if (!instant && !reduce) gsap.fromTo(monthBg, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', overwrite: true });
+      showPhoto(PRODUCE[i], instant);
+      monthEl.textContent = FULL[PRODUCE[i].month];
+      curEl.textContent = two(i + 1);
+      if (!instant && !reduce) {
+        gsap.fromTo(monthEl, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: 'back.out(2.4)', delay: 0.2, overwrite: true });
+        gsap.fromTo(curEl, { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: 'power3.out', overwrite: true });
+      }
     };
 
-    const startRot = -angles[0], endRot = -angles[angles.length - 1];
-    let cur = startRot, target = startRot, lastApplied = null;
+    /* where each crop sits relative to the pointer at the top */
+    const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+    const nearest = (rot) => {
+      let best = 0, bd = 1e9;
+      angles.forEach((a, i) => { const d = Math.abs(wrap(a + rot)); if (d < bd) { bd = d; best = i; } });
+      return best;
+    };
+    const closest = (target, from) => target + 360 * Math.round((from - target) / 360);
+    const rotation = () => gsap.getProperty(dial, 'rotation') || 0;
+
+    let lastRot = null, entering = false;
     const applyRot = (rot) => {
-      wheel.style.transform = `rotate(${rot.toFixed(3)}deg)`;
-      els.forEach((el, i) => {
-        const world = angles[i] + rot;
-        const dist = Math.abs((((world % 360) + 540) % 360) - 180);
-        const k = 1 + 0.42 * Math.max(0, 1 - dist / 24);
-        el.style.transform = `rotate(${(-rot).toFixed(3)}deg) scale(${k.toFixed(3)})`;
-        el.style.zIndex = dist < 12 ? 3 : 1;
+      items.forEach((el, i) => {
+        const dist = Math.abs(wrap(angles[i] + rot));
+        const k = 1 + 0.22 * Math.max(0, 1 - dist / 30);
+        el.style.transform = `rotate(${(-rot).toFixed(2)}deg) scale(${k.toFixed(3)})`;
+        el.style.zIndex = dist < 15 ? 3 : 1;
       });
+      if (!entering) setActive(nearest(rot));
     };
-    applyRot(cur);
-    setActive(0, true);
 
-    const n = PRODUCE.length;
+    const goTo = (i) => {
+      const target = closest(-angles[i], rotation());
+      gsap.to(dial, { rotation: target, duration: reduce ? 0 : 1.25, ease: 'power3.inOut', overwrite: true, onComplete: () => drag && drag.update() });
+    };
+    const step = (dir) => goTo((nearest(rotation()) + dir + n) % n);
+
+    /* a gentle autoplay, which steps aside the moment you touch the wheel */
+    const DWELL = 5.5, prog = { t: 0 };
+    let inView = false, resting = false, hovering = false, restCall = null;
+    const auto = gsap.to(prog, {
+      t: 1, duration: DWELL, ease: 'none', paused: true,
+      onUpdate: () => { timerC.style.strokeDashoffset = (151 * (1 - prog.t)).toFixed(1); },
+      onComplete: () => { step(1); kick(); },
+    });
+    function kick() { auto.restart(); if (!inView || resting || hovering || reduce) auto.pause(); }
+    function rest() {
+      resting = true; auto.pause();
+      prog.t = 0; timerC.style.strokeDashoffset = 151;
+      if (restCall) restCall.kill();
+      restCall = gsap.delayedCall(9, () => { resting = false; kick(); });
+    }
     ScrollTrigger.create({
-      trigger: sec, pin: '.clock__pin', start: 'top top',
-      end: () => '+=' + Math.round((n - 1) * innerHeight * 0.8),
-      onUpdate: (s) => {
-        const f = s.progress * (n - 1), i0 = Math.min(n - 2, Math.floor(f));
-        target = -lerp(angles[i0], angles[i0 + 1], gsap.parseEase('power2.inOut')(f - i0));
-        setActive(Math.round(f));
+      trigger: sec, start: 'top 55%', end: 'bottom 45%',
+      onToggle: (s) => { inView = s.isActive; if (inView && !resting && !hovering) auto.play(); else auto.pause(); },
+    });
+    const wrapEl = $('.clock__dial-wrap');
+    wrapEl.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hovering = true; auto.pause(); } });
+    wrapEl.addEventListener('pointerleave', () => { hovering = false; if (inView && !resting) auto.play(); });
+
+    $('.clock__prev').addEventListener('click', () => { rest(); step(-1); });
+    $('.clock__next').addEventListener('click', () => { rest(); step(1); });
+    dial.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); rest(); step(1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); rest(); step(-1); }
+    });
+
+    /* grab it and spin: it carries on with your throw, then settles on a crop */
+    const drag = Draggable.create(dial, {
+      type: 'rotation',
+      trigger: isTouch ? $('.clock__ring-base') : dial,
+      inertia: !reduce,
+      snap: (v) => closest(-angles[nearest(v)], v),
+      dragClickables: true,
+      onPressInit() { gsap.killTweensOf(dial); },
+      onPress() { rest(); },
+      onDragStart() { dial.classList.add('is-grabbing'); },
+      onRelease() { dial.classList.remove('is-grabbing'); },
+      onClick(e) {
+        const it = e.target.closest && e.target.closest('.clock__item');
+        if (it) { rest(); goTo(+it.dataset.i); }
       },
-    });
+    })[0];
+    if (isTouch) {
+      items.forEach((it, i) => it.addEventListener('click', () => { rest(); goTo(i); }));
+    }
+
+    gsap.set(dial, { rotation: -angles[0] });
+    applyRot(-angles[0]);
+    setActive(0, true);
     F.whileVisible(sec, () => {
-      cur = reduce ? target : lerp(cur, target, 0.1);
-      if (lastApplied === null || Math.abs(cur - lastApplied) > 0.01) { applyRot(cur); lastApplied = cur; }
+      const r = rotation();
+      if (lastRot === null || Math.abs(r - lastRot) > 0.01) { applyRot(r); lastRot = r; }
     });
+
+    if (!reduce) {
+      /* on arrival the wheel spins round once and the crops pop onto it */
+      ScrollTrigger.create({
+        trigger: sec, start: 'top 70%', once: true,
+        onEnter: () => {
+          entering = true;
+          gsap.fromTo(dial, { rotation: -angles[0] + 160 }, {
+            rotation: -angles[0], duration: 2.2, ease: 'expo.out',
+            onComplete: () => { entering = false; drag.update(); setActive(nearest(rotation())); },
+            onInterrupt: () => { entering = false; },
+          });
+          gsap.fromTo(items.map((it) => it.querySelector('img')), { scale: 0 }, { scale: 1, duration: 0.9, ease: 'back.out(2)', stagger: 0.08, clearProps: 'scale' });
+        },
+      });
+    }
   };
 
   /* =======================================================
-     WALK — a horizontal stroll past the animals, following
-     a hen's footprints as she pecks her way along
+     FARM — peek through the fence. White pickets stand in
+     front of the animals; brush along them and the boards
+     swing the way your hand is moving. A breeze rolls along
+     the fence by itself, and a click opens a gate wide.
      ======================================================= */
-  F.initWalk = () => {
-    const sec = $('.walk'), pin = $('.walk__pin'), track = $('.walk__track');
-    const svg = $('.walk__trail'), path = $('.walk__trail-path'), printsG = $('.walk__prints');
-    const chicken = $('.walk__chicken'), bar = $('.walk__progress span');
-    const cards = $$('.walk__card'), intro = $('.walk__intro'), farmer = $('.walk__farmer');
-    let prints = [], shown = 0;
+  F.initFarm = () => {
+    const fence = $('.fence'), bays = $$('.bay'), grass = $('.fence__grass');
+    const open = bays.map(() => false);
+    let pickets = [], W = 1, entered = reduce;
 
-    const build = () => {
-      const W = track.scrollWidth, H = pin.clientHeight;
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.style.width = W + 'px';
-      svg.setAttribute('height', H);
-      const pts = [[intro.offsetLeft + intro.offsetWidth * 0.35, H * 0.9]];
-      cards.forEach((c) => {
-        const top = c.offsetTop + c.offsetHeight / 2 < H / 2;
-        pts.push([c.offsetLeft + c.offsetWidth / 2, top ? H * 0.9 : H * 0.24]);
+    const measure = () => {
+      W = Math.max(1, fence.scrollWidth);
+      pickets.forEach((p) => {
+        const bay = bays[p.bay];
+        p.x = bay.offsetLeft + p.el.offsetLeft + p.el.offsetWidth / 2;
+        p.bw = bay.offsetWidth;
       });
-      pts.push([farmer.offsetLeft - 40, H * 0.5]);
-      // Catmull-Rom to Bezier
-      let d = `M${pts[0][0]},${pts[0][1]}`;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-        const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-        const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-        d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-      }
-      path.setAttribute('d', d);
-      printsG.innerHTML = '';
-      prints = [];
-      const L = path.getTotalLength(), gap = 36;
-      for (let s = 0, i = 0; s < L; s += gap, i++) {
-        const p = path.getPointAtLength(s), q = path.getPointAtLength(Math.min(L, s + 1));
-        const ang = Math.atan2(q.y - p.y, q.x - p.x);
-        const side = i % 2 ? 1 : -1;
-        const x = p.x + Math.cos(ang + Math.PI / 2) * 7 * side, y = p.y + Math.sin(ang + Math.PI / 2) * 7 * side;
-        const g = document.createElementNS(NS, 'g');
-        g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${((ang * 180) / Math.PI + 90).toFixed(1)})`);
-        const u = document.createElementNS(NS, 'use');
-        u.setAttribute('href', '#i-foot'); u.setAttribute('x', -8); u.setAttribute('y', -9); u.setAttribute('width', 16); u.setAttribute('height', 19);
-        u.style.opacity = 0;
-        g.appendChild(u); printsG.appendChild(g);
-        prints.push({ x, y, ang, el: u });
-      }
-      shown = 0;
     };
-
-    const getDist = () => Math.max(0, track.scrollWidth - innerWidth);
-    const tween = gsap.to(track, { x: () => -getDist(), ease: 'none' });
-    ScrollTrigger.create({
-      trigger: sec, pin, start: 'top top',
-      end: () => '+=' + getDist(),
-      scrub: 1, animation: tween, invalidateOnRefresh: true,
-      onRefresh: build,
-    });
-    build();
-
-    $$('.walk__media img').forEach((img) => {
-      gsap.fromTo(img, { xPercent: -7 }, {
-        xPercent: 7, ease: 'none',
-        scrollTrigger: { trigger: img.closest('.walk__card'), containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
+    const drawGrass = () => {
+      if (getComputedStyle(grass).display === 'none') return;
+      const gw = grass.clientWidth, gh = 60, rnd = F.rng(9);
+      grass.setAttribute('viewBox', `0 0 ${gw} ${gh}`);
+      const cols = ['#1d5f3d', '#2c7a45', '#3f8a46', '#6f9a3b'];
+      const groups = cols.map(() => []);
+      for (let x = 0; x < gw; x += 3.2) {
+        const h = 14 + rnd() * 34 * (0.6 + 0.4 * Math.sin(x * 0.02)), w = 2 + rnd() * 3, bend = (rnd() - 0.5) * 14;
+        const bx = x + (rnd() - 0.5) * 3;
+        groups[Math.floor(rnd() * cols.length)].push(
+          `M${(bx - w / 2).toFixed(1)},${gh} Q${(bx + bend * 0.4).toFixed(1)},${(gh - h * 0.6).toFixed(1)} ${(bx + bend).toFixed(1)},${(gh - h).toFixed(1)} Q${(bx + bend * 0.4 + w * 0.3).toFixed(1)},${(gh - h * 0.6).toFixed(1)} ${(bx + w / 2).toFixed(1)},${gh}Z`
+        );
+      }
+      grass.innerHTML = groups.map((g, i) => `<path class="grass grass--${i}" fill="${cols[i]}" d="${g.join('')}"/>`).join('');
+    };
+    const build = () => {
+      pickets = [];
+      bays.forEach((bay, bi) => {
+        const boards = $('.bay__boards', bay);
+        boards.textContent = '';
+        const count = clamp(Math.round(bay.offsetWidth / 44), 5, 8);
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'picket';
+          boards.appendChild(el);
+          pickets.push({ el, bay: bi, a: reduce ? 70 : 0, v: 0, dir: 1, dy: entered ? 0 : -70, op: entered ? 1 : 0, k: -1, x: 0, bw: 1, last: '' });
+        }
       });
+      measure();
+      drawGrass();
+    };
+    build();
+    let rT, lastW = innerWidth;
+    addEventListener('resize', () => {
+      if (innerWidth === lastW) return;
+      lastW = innerWidth;
+      clearTimeout(rT);
+      rT = setTimeout(build, 200);
     });
+    ScrollTrigger.addEventListener('refresh', measure);
+
+    /* the hand along the fence */
+    const ptr = { x: -9999, inf: 0, on: false, vx: 0, last: null };
+    fence.addEventListener('pointermove', (e) => {
+      const r = fence.getBoundingClientRect();
+      const x = e.clientX - r.left + fence.scrollLeft;
+      if (ptr.last !== null) ptr.vx = lerp(ptr.vx, x - ptr.last, 0.35);
+      ptr.last = x; ptr.x = x; ptr.on = true;
+    });
+    fence.addEventListener('pointerleave', () => { ptr.on = false; ptr.last = null; });
+    fence.addEventListener('scroll', () => { ptr.last = null; }, { passive: true });
+
+    /* open a gate */
+    const toggle = (bi) => {
+      open[bi] = !open[bi];
+      bays[bi].classList.toggle('is-open', open[bi]);
+      bays[bi].setAttribute('aria-pressed', open[bi] ? 'true' : 'false');
+      pickets.forEach((p, j) => {
+        if (p.bay !== bi) return;
+        p.dir = j % 2 ? -1 : 1;
+        p.v += (open[bi] ? 9 : -9) * p.dir;
+      });
+    };
+    bays.forEach((bay, bi) => {
+      bay.setAttribute('role', 'button');
+      bay.setAttribute('aria-pressed', 'false');
+      bay.addEventListener('click', () => toggle(bi));
+      bay.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(bi); } });
+    });
+
+    /* arrival: boards drop into place, then one long gust opens them all */
+    const sweep = { v: -1, on: false };
     if (!reduce) {
-      [...cards, farmer].forEach((c, i) => {
-        gsap.from(c, {
-          rotate: i % 2 ? 7 : -7, y: i % 2 ? -50 : 50, scale: 0.86, opacity: 0.2, ease: 'power2.out',
-          scrollTrigger: { trigger: c, containerAnimation: tween, start: 'left 105%', end: 'left 55%', scrub: true },
-        });
+      ScrollTrigger.create({
+        trigger: fence, start: 'top 82%', once: true,
+        onEnter: () => {
+          gsap.to(pickets, { dy: 0, op: 1, duration: 0.9, ease: 'bounce.out', stagger: 0.018, onComplete: () => { entered = true; } });
+          gsap.fromTo(sweep, { v: -0.25 }, {
+            v: 1.25, duration: 2.8, ease: 'power1.inOut', delay: 0.7,
+            onStart: () => { sweep.on = true; }, onComplete: () => { sweep.on = false; },
+          });
+        },
       });
     }
 
-    /* the hen leads, leaving prints behind her */
-    const hen = { x: 0, y: 0, flip: 1, tilt: 0 };
-    let started = false;
-    F.whileVisible(sec, () => {
-      if (!prints.length) return;
-      const x = -gsap.getProperty(track, 'x');
-      const head = x + innerWidth * (innerWidth < 700 ? 0.7 : 0.6);
-      let count = 0;
-      while (count < prints.length && prints[count].x < head) count++;
-      if (count > shown) {
-        for (let i = shown; i < count; i++) {
-          const el = prints[i].el;
-          if (reduce) el.style.opacity = 0.85;
-          else gsap.fromTo(el, { opacity: 0, scale: 0.2, transformOrigin: '50% 50%' }, { opacity: 0.85, scale: 1, duration: 0.45, ease: 'back.out(3)' });
+    F.whileVisible(fence, () => {
+      const t = gsap.ticker.time;
+      ptr.inf = lerp(ptr.inf, ptr.on ? 1 : 0, 0.08);
+      pickets.forEach((p) => {
+        let m;
+        if (reduce) m = open[p.bay] ? 86 : 70;
+        else {
+          const xn = p.x / W;
+          m = 30 + Math.pow(Math.max(0, Math.sin(t * 0.5 - xn * 6)), 4) * 30;
+          if (sweep.on) m += 84 * Math.exp(-Math.pow((xn - sweep.v) / 0.09, 2));
+          const near = ptr.inf * Math.exp(-Math.pow((p.x - ptr.x) / (p.bw * 0.42), 2));
+          if (near > 0.35 && Math.abs(ptr.vx) > 0.6) p.dir = ptr.vx > 0 ? 1 : -1;
+          m += near * 82;
+          if (open[p.bay]) m = 86;
         }
-      } else if (count < shown) {
-        for (let i = count; i < shown; i++) { gsap.killTweensOf(prints[i].el); prints[i].el.style.opacity = 0; }
-      }
-      shown = count;
-      const lead = prints[Math.max(0, count - 1)];
-      const tx = lead.x + 10, ty = lead.y - 52;
-      if (!started) { hen.x = tx; hen.y = ty; started = true; }
-      const dx = tx - hen.x;
-      hen.x = lerp(hen.x, tx, 0.12); hen.y = lerp(hen.y, ty, 0.12);
-      if (Math.abs(dx) > 0.5) hen.flip = dx > 0 ? 1 : -1;
-      const moving = Math.abs(dx) > 0.6;
-      const bob = moving ? Math.abs(Math.sin(gsap.ticker.time * 14)) * -5 : Math.sin(gsap.ticker.time * 2) * 1.2;
-      hen.tilt = lerp(hen.tilt, clamp((lead.ang * 180) / Math.PI, -25, 25) * 0.4, 0.1);
-      chicken.style.transform = `translate3d(${hen.x.toFixed(1)}px,${(hen.y + bob).toFixed(1)}px,0) rotate(${hen.tilt.toFixed(1)}deg) scaleX(${hen.flip})`;
-      chicken.classList.toggle('is-walking', moving);
-      bar.style.transform = `scaleX(${clamp(x / (getDist() || 1), 0, 1).toFixed(4)})`;
-    });
+        const target = clamp(m, 0, 86) * p.dir;
+        p.v += (target - p.a) * 0.085; p.v *= 0.8; p.a += p.v;
+        const tr = `translate3d(0,${p.dy.toFixed(1)}px,0) rotateY(${p.a.toFixed(2)}deg)`;
+        if (tr !== p.last) { p.el.style.transform = tr; p.last = tr; }
+        const k = Math.abs(Math.sin((p.a * Math.PI) / 180));
+        if (Math.abs(k - p.k) > 0.01) { p.el.style.setProperty('--k', k.toFixed(3)); p.k = k; }
+        const op = p.op >= 1 ? '' : p.op.toFixed(3);
+        if (p.el.style.opacity !== op) p.el.style.opacity = op;
+      });
+    }, '0px');
+
+    /* meet the farmer */
+    if (!reduce) {
+      const st = { trigger: '.farmer', start: 'top 78%', once: true };
+      gsap.fromTo('.farmer__photo', { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.5, ease: 'expo.inOut', scrollTrigger: st });
+      gsap.fromTo('.farmer__photo img', { scale: 1.45 }, { scale: 1.12, duration: 2, ease: 'expo.out', scrollTrigger: st, onComplete: () => gsap.set('.farmer__photo img', { clearProps: 'scale,transform' }) });
+      gsap.from('.farmer__seal', { scale: 0, rotate: -160, duration: 1.4, ease: 'back.out(1.6)', delay: 0.6, scrollTrigger: st });
+      gsap.from('.farmer__copy > *', { y: 40, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.3, scrollTrigger: st });
+    }
   };
 
   /* =======================================================
@@ -561,15 +1018,26 @@
       .to('.grow__label--3', { opacity: 1, duration: 0.15 }, 2.55);
 
     let last = -1;
-    ScrollTrigger.create({
-      trigger: '.grow', pin: '.grow__pin', start: 'top top', end: '+=260%',
+    const st = ScrollTrigger.create({
+      trigger: '.grow', pin: '.grow__pin', start: 'top top', end: '+=170%',
       scrub: 0.8, animation: tl,
-      onUpdate: (s) => {
-        const i = Math.min(2, Math.floor(s.progress * 3));
-        if (i !== last) { steps.forEach((st, j) => st.classList.toggle('is-active', j === i)); last = i; }
-        meter.style.transform = `scaleX(${s.progress.toFixed(4)})`;
+      onUpdate: (self) => {
+        const i = Math.min(2, Math.floor(self.progress * 3));
+        if (i !== last) { steps.forEach((el, j) => el.classList.toggle('is-active', j === i)); last = i; }
+        meter.style.transform = `scaleX(${self.progress.toFixed(4)})`;
       },
     });
+
+    /* jump straight to a stage */
+    const stops = [0.12, 0.5, 0.92];
+    steps.forEach((li, i) => {
+      li.setAttribute('role', 'button');
+      li.tabIndex = 0;
+      const go = () => F.scrollTo(st.start + (st.end - st.start) * stops[i], 1.3);
+      li.addEventListener('click', go);
+      li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    F.addSkip(st);
   };
 
   /* =======================================================
@@ -1026,7 +1494,7 @@
       msg.classList.add('is-ok');
       msg.textContent = "You're on the list. See you in the fields!";
       btn.disabled = true;
-      btn.querySelector('.btn__text').textContent = 'Planted ✓';
+      F.setBtnLabel(btn, 'Planted ✓');
       gsap.set(sprout, { opacity: 1 });
       F.prepDraw(parts);
       gsap.timeline()

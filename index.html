@@ -63,14 +63,13 @@
 </div>
 
 <!-- ============ Cursor ============ -->
-<div class="cursor" aria-hidden="true">
-  <div class="cursor__ring"><span class="cursor__label"></span></div>
-  <div class="cursor__dot"></div>
-</div>
 
 <!-- ============ Navigation: the Sun Path ============ -->
 <header class="nav" id="nav">
-  <div class="nav__pill" aria-hidden="true"></div>
+  <div class="nav__pill" aria-hidden="true">
+    <div class="nav__sky"></div>
+    <svg class="nav__fx"><g class="nav__stars"></g><g class="nav__birds"></g><line class="nav__comet" x1="0" y1="0" x2="0" y2="0"/></svg>
+  </div>
 
   <a class="nav__logo" href="#top" aria-label="Field, back to top">
     <span class="nav__seal">
@@ -80,7 +79,10 @@
       </svg>
       <svg class="nav__seal-icon" aria-hidden="true"><use href="#i-sprout"/></svg>
     </span>
-    <span class="nav__word">FIELD</span>
+    <span class="nav__brand">
+      <span class="nav__word">FIELD</span>
+      <span class="nav__time" aria-hidden="true"><span class="nav__clock"></span><i class="nav__dot"></i><span class="nav__phase">Sunrise</span></span>
+    </span>
   </a>
 
   <nav class="nav__path" aria-label="Primary">
@@ -91,9 +93,16 @@
           <rect x="-30" y="-30" width="60" height="60" fill="#fff"/>
           <circle class="sunpath__moonbite" cx="40" cy="-6" r="10" fill="#000"/>
         </mask>
+        <radialGradient id="sunGlow">
+          <stop offset="0" stop-color="#f6b23c" stop-opacity=".5"/>
+          <stop offset=".55" stop-color="#f6b23c" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#f6b23c" stop-opacity="0"/>
+        </radialGradient>
       </defs>
+      <ellipse class="sunpath__glow" cx="0" cy="0" rx="78" ry="30" fill="url(#sunGlow)"/>
       <path class="sunpath__line" d="M20,80 Q380,-18 740,80"/>
       <path class="sunpath__trace" d="M20,80 Q380,-18 740,80"/>
+      <path class="sunpath__hop" d=""/>
       <g class="sunpath__ticks"></g>
       <g class="sunpath__links">
         <a href="#produce" class="sp-link" data-target="produce"><text dy="26"><textPath href="#arcPath" startOffset="13%" text-anchor="middle">Fresh produce</textPath></text></a>
@@ -102,6 +111,10 @@
         <a href="#soil" class="sp-link" data-target="soil"><text dy="26"><textPath href="#arcPath" startOffset="68.5%" text-anchor="middle">Our story</textPath></text></a>
         <a href="#journal" class="sp-link" data-target="journal"><text dy="26"><textPath href="#arcPath" startOffset="87%" text-anchor="middle">Journal</textPath></text></a>
       </g>
+      <g class="sunpath__ghost" transform="translate(20,80)">
+        <g class="sunpath__ghost-in"><circle class="sunpath__ghost-ring" r="13"/><circle class="sunpath__ghost-core" r="6"/></g>
+      </g>
+      <g class="sunpath__leap" transform="translate(20,80)"><circle r="7"/></g>
       <g class="sunpath__sun" transform="translate(20,80)">
         <g class="sunpath__rays">
           <path d="M0-19v5M0 14v5M-19 0h5M14 0h5M-13.4-13.4l3.5 3.5M9.9 9.9l3.5 3.5M-13.4 13.4l3.5-3.5M9.9-9.9l3.5-3.5"/>
@@ -112,14 +125,15 @@
   </nav>
 
   <div class="nav__actions">
-    <button class="basket" type="button" aria-label="Basket, 0 items" data-cursor="Basket">
+    <button class="basket" type="button" aria-label="Basket, 0 items">
+      <span class="basket__pop" aria-hidden="true"><i></i><i></i><i></i></span>
       <svg aria-hidden="true"><use href="#i-basket"/></svg>
       <span class="basket__count">0</span>
     </button>
     <a class="btn btn--forest btn--sm magnetic nav__cta" href="#box"><span class="btn__fill"></span><span class="btn__text">Shop the harvest</span></a>
     <button class="nav__menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sunrise">
       <span class="nav__menu-sun"></span>
-      <span class="nav__menu-label">Menu</span>
+      <span class="nav__menu-label" data-roll>Menu</span>
     </button>
   </div>
 </header>
@@ -182,15 +196,37 @@
         </svg>
       </div>
 
-      <div class="harvest-tag" data-cursor="Shop">
-        <span class="harvest-tag__string"></span>
-        <a class="harvest-tag__card" href="#box">
-          <span class="harvest-tag__label">This week's harvest</span>
-          <span class="harvest-tag__body">
-            <img src="assets/img/harvest-tomato.webp" alt="Vine tomatoes" width="88" height="88">
-            <span><strong>Vine tomatoes</strong><em>Shop fresh <svg><use href="#i-arrow"/></svg></em></span>
-          </span>
-        </a>
+      <div class="htag" role="group" aria-roledescription="carousel" aria-label="This week's harvest">
+        <span class="htag__nail" aria-hidden="true"></span>
+        <div class="htag__swing">
+          <span class="htag__string" aria-hidden="true"></span>
+          <div class="htag__spin">
+          <div class="htag__face htag__face--front">
+            <span class="htag__eyelet"></span>
+            <span class="htag__top"><span>This week's harvest</span><span class="htag__dots"></span></span>
+            <span class="htag__timer"><i></i></span>
+            <span class="htag__photo"><img src="assets/img/harvest-tomato.webp" alt="" width="240" height="160"><span class="htag__price"></span></span>
+            <span class="htag__name"></span>
+            <span class="htag__picked"><i class="htag__live"></i><span class="htag__ago"></span></span>
+            <span class="htag__row">
+              <button class="htag__add" type="button"><span>Add to basket</span><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+              <a class="htag__shop" href="#box">Shop <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </span>
+          </div>
+          <div class="htag__face htag__face--back">
+            <span class="htag__eyelet"></span>
+            <span class="htag__top"><span>This week's harvest</span><span class="htag__dots"></span></span>
+            <span class="htag__timer"><i></i></span>
+            <span class="htag__photo"><img src="assets/img/harvest-tomato.webp" alt="" width="240" height="160"><span class="htag__price"></span></span>
+            <span class="htag__name"></span>
+            <span class="htag__picked"><i class="htag__live"></i><span class="htag__ago"></span></span>
+            <span class="htag__row">
+              <button class="htag__add" type="button"><span>Add to basket</span><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+              <a class="htag__shop" href="#box">Shop <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </span>
+          </div>
+          </div>
+        </div>
       </div>
 
       <p class="hand hero__note" aria-hidden="true">picked at sunrise
@@ -213,111 +249,119 @@
     </svg>
   </section>
 
-  <!-- ============ HARVEST CLOCK ============ -->
+  <!-- ============ HARVEST CLOCK : a dial you turn ============ -->
   <section class="clock" id="produce">
-    <div class="clock__pin">
+    <div class="clock__inner">
       <header class="clock__head">
-        <div>
-          <p class="eyebrow"><span class="eyebrow__line"></span>The harvest clock</p>
-          <h2 class="h2" data-split>Fresh from the fields.</h2>
-        </div>
-        <p class="clock__hint hand">scroll to turn the seasons
-          <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M4 8c16-6 34 0 44 22m0 0-9-4m9 4 2-10"/></svg>
-        </p>
+        <p class="eyebrow"><span class="eyebrow__line"></span>The harvest clock</p>
+        <h2 class="h2" data-split>Fresh from the fields.</h2>
       </header>
 
-      <div class="clock__month" aria-hidden="true"></div>
+      <div class="clock__info" aria-live="polite"></div>
 
-      <div class="clock__stage">
-        <div class="clock__info" aria-live="polite"></div>
+      <div class="clock__controls">
+        <button class="clock__btn clock__prev" type="button" aria-label="Previous crop"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <span class="clock__count" aria-hidden="true"><b class="clock__cur">01</b><span>/</span><span class="clock__total">06</span></span>
+        <button class="clock__btn clock__next" type="button" aria-label="Next crop">
+          <svg class="clock__ring-timer" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/></svg>
+          <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+        <p class="hand clock__hint">grab the wheel and turn the seasons
+          <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M4 30c14 6 34 4 44-16m0 0-9 3m9-3 1 10"/></svg>
+        </p>
       </div>
 
-      <div class="clock__wheel-wrap" aria-hidden="true">
-        <div class="clock__pointer"></div>
-        <div class="clock__wheel">
-          <svg class="clock__ring" viewBox="0 0 1000 1000">
-            <circle class="clock__ring-base" cx="500" cy="500" r="475"/>
-            <circle class="clock__ring-season" cx="500" cy="500" r="475" stroke-dasharray="0 3000"/>
-            <circle class="clock__ring-inner" cx="500" cy="500" r="300"/>
+      <div class="clock__dial-wrap">
+        <div class="clock__glow" aria-hidden="true"></div>
+        <div class="clock__dial is-grab" tabindex="0" role="group" aria-roledescription="dial" aria-label="Harvest wheel. Drag it, or use the left and right arrow keys, to turn through the seasons.">
+          <svg class="clock__ring" viewBox="0 0 1000 1000" aria-hidden="true">
+            <circle class="clock__ring-face" cx="500" cy="500" r="498"/>
+            <circle class="clock__ring-base" cx="500" cy="500" r="455"/>
+            <circle class="clock__ring-season" cx="500" cy="500" r="455" stroke-dasharray="0 3000"/>
+            <circle class="clock__ring-inner" cx="500" cy="500" r="325"/>
             <g class="clock__months"></g>
           </svg>
           <div class="clock__items"></div>
         </div>
+        <div class="clock__hub" aria-hidden="true">
+          <div class="clock__photos"></div>
+          <svg class="clock__hub-ring" viewBox="0 0 200 200"><defs><path id="hubRing" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#hubRing" textLength="494" lengthAdjust="spacing">IN SEASON NOW ✦ PICKED THIS WEEK ✦ </textPath></text></svg>
+          <span class="clock__month"></span>
+        </div>
+        <div class="clock__pointer" aria-hidden="true"><span>now</span></div>
       </div>
     </div>
   </section>
 
-  <!-- ============ LIFE ON THE FARM : the walk ============ -->
-  <section class="walk" id="farm">
-    <div class="walk__pin">
-      <div class="walk__track">
-        <svg class="walk__trail" aria-hidden="true"><path class="walk__trail-path" d=""/><g class="walk__prints"></g></svg>
-
-        <div class="walk__intro">
-          <p class="eyebrow eyebrow--lime"><span class="eyebrow__line"></span>Life on the farm</p>
-          <h2 class="h2 h2--cream" data-split>Life on the farm.</h2>
-          <p>A working farm, home to healthy animals, quality produce, and real farm goods. Follow the footprints.</p>
-          <p class="hand walk__follow">follow her
-            <svg viewBox="0 0 90 40" aria-hidden="true"><path d="M4 20c20-14 40 10 60-2s14-10 20-6m0 0-8-3m8 3-2 8"/></svg>
-          </p>
-        </div>
-
-        <figure class="walk__card walk__card--arch" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/chickens.webp" alt="Brown hens scratching in the yard" loading="lazy"></div>
-          <figcaption><span class="walk__no">01</span><strong>Poultry</strong><em>Free to roam, all day long</em></figcaption>
-        </figure>
-
-        <figure class="walk__card walk__card--circle" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/cow.webp" alt="A Jersey cow looking at the camera" loading="lazy"></div>
-          <figcaption><span class="walk__no">02</span><strong>Livestock</strong><em>Grass-fed, slow-raised</em></figcaption>
-        </figure>
-
-        <figure class="walk__card walk__card--wide" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/cows-mist.webp" alt="Cows grazing in a misty morning pasture" loading="lazy"></div>
-          <figcaption><span class="walk__no">03</span><strong>Morning pasture</strong><em>Before the mist lifts</em></figcaption>
-        </figure>
-
-        <figure class="walk__card walk__card--leaf" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/sheep.webp" alt="A sheep in a field with the flock behind" loading="lazy"></div>
-          <figcaption><span class="walk__no">04</span><strong>The flock</strong><em>Our best lawnmowers</em></figcaption>
-        </figure>
-
-        <figure class="walk__card walk__card--egg" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/eggs.webp" alt="Hands holding a bowl of brown eggs" loading="lazy"></div>
-          <figcaption><span class="walk__no">05</span><strong>Farm fresh eggs</strong><em>Collected every morning</em></figcaption>
-        </figure>
-
-        <figure class="walk__card walk__card--barn" data-cursor="Look">
-          <div class="walk__media"><img src="assets/img/pig.webp" alt="A piglet standing on straw" loading="lazy"></div>
-          <figcaption><span class="walk__no">06</span><strong>The pigs</strong><em>Mud, straw and good company</em></figcaption>
-        </figure>
-
-        <a class="walk__farmer" href="#soil" data-cursor="Meet">
-          <span class="walk__farmer-photo">
-            <img src="assets/img/farmer.webp" alt="One of our farmers" loading="lazy">
-            <svg class="walk__farmer-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="farmerRing" d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0"/></defs><text><textPath href="#farmerRing" textLength="548" lengthAdjust="spacing">THE HANDS BEHIND YOUR FOOD ✦ SAY HELLO ✦ </textPath></text></svg>
-          </span>
-          <span class="walk__farmer-text">Know your food.<br>Meet your farmers.</span>
-          <span class="walk__farmer-cta">Our story <svg><use href="#i-arrow"/></svg></span>
-        </a>
-
-        <div class="walk__chicken" aria-hidden="true">
-          <svg viewBox="0 0 64 58">
-            <path class="ch-tail" d="M12 28C3 21 4 9 13 10c0 6 4 11 9 13Z"/>
-            <ellipse class="ch-body" cx="30" cy="33" rx="18" ry="14"/>
-            <path class="ch-neck" d="M37 27c3-7 5-12 9-14l5 9c-3 4-5 8-7 13Z"/>
-            <circle class="ch-body" cx="47" cy="18" r="8"/>
-            <path class="ch-wing" d="M21 31c6-7 17-6 20 1-6 7-15 7-20-1Z"/>
-            <path class="ch-comb" d="M42 12c0-4 3-4 3-1 0-5 4-5 4-1 2-2 4 0 2 3Z"/>
-            <path class="ch-beak" d="m54 17 7 2-7 2Z"/>
-            <ellipse class="ch-comb" cx="53" cy="24.5" rx="2" ry="3"/>
-            <circle cx="49.5" cy="16.5" r="1.4" fill="#10261b"/>
-            <g class="ch-legs"><path class="ch-leg ch-leg--a" d="M27 46v10m0 0-4 1m4-1 4 1"/><path class="ch-leg ch-leg--b" d="M34 46v10m0 0-4 1m4-1 4 1"/></g>
-          </svg>
-        </div>
+  <!-- ============ LIFE ON THE FARM : peek through the fence ============ -->
+  <section class="farm" id="farm">
+    <header class="farm__head">
+      <div>
+        <p class="eyebrow eyebrow--lime"><span class="eyebrow__line"></span>Life on the farm</p>
+        <h2 class="h2 h2--cream" data-split>Life on the farm.</h2>
       </div>
-      <div class="walk__progress" aria-hidden="true"><span></span></div>
+      <div class="farm__intro">
+        <p>A working farm, home to healthy animals, quality produce and real farm goods. They are just behind the fence.</p>
+        <p class="hand farm__hint">run your hand along the fence
+          <svg viewBox="0 0 90 40" aria-hidden="true"><path d="M4 12c20-6 40 16 60 6s14-10 20-4m0 0-8-2m8 2-3 8"/></svg>
+        </p>
+      </div>
+    </header>
+
+    <div class="fence">
+      <figure class="bay" tabindex="0" aria-label="Poultry: Free to roam, all day long. Press to open the gate.">
+        <div class="bay__frame">
+          <img class="bay__img" src="assets/img/chickens.webp" alt="Brown hens scratching in the yard" loading="lazy">
+          <div class="bay__boards" aria-hidden="true"></div>
+        </div>
+        <figcaption class="bay__cap"><span class="bay__no">01</span><strong>Poultry</strong><em>Free to roam, all day long</em></figcaption>
+      </figure>
+      <figure class="bay" tabindex="0" aria-label="The dairy: Grass-fed, slow-raised. Press to open the gate.">
+        <div class="bay__frame">
+          <img class="bay__img" src="assets/img/cow.webp" alt="A Jersey cow looking over at you" loading="lazy">
+          <div class="bay__boards" aria-hidden="true"></div>
+        </div>
+        <figcaption class="bay__cap"><span class="bay__no">02</span><strong>The dairy</strong><em>Grass-fed, slow-raised</em></figcaption>
+      </figure>
+      <figure class="bay" tabindex="0" aria-label="The flock: Our best lawnmowers. Press to open the gate.">
+        <div class="bay__frame">
+          <img class="bay__img" src="assets/img/sheep.webp" alt="A sheep in the field with the flock behind" loading="lazy">
+          <div class="bay__boards" aria-hidden="true"></div>
+        </div>
+        <figcaption class="bay__cap"><span class="bay__no">03</span><strong>The flock</strong><em>Our best lawnmowers</em></figcaption>
+      </figure>
+      <figure class="bay" tabindex="0" aria-label="The pigs: Mud, straw and good company. Press to open the gate.">
+        <div class="bay__frame">
+          <img class="bay__img" src="assets/img/pig.webp" alt="A piglet standing in fresh straw" loading="lazy">
+          <div class="bay__boards" aria-hidden="true"></div>
+        </div>
+        <figcaption class="bay__cap"><span class="bay__no">04</span><strong>The pigs</strong><em>Mud, straw and good company</em></figcaption>
+      </figure>
+      <figure class="bay" tabindex="0" aria-label="Fresh eggs: Collected every morning. Press to open the gate.">
+        <div class="bay__frame">
+          <img class="bay__img" src="assets/img/eggs.webp" alt="Hands holding a bowl of brown eggs" loading="lazy">
+          <div class="bay__boards" aria-hidden="true"></div>
+        </div>
+        <figcaption class="bay__cap"><span class="bay__no">05</span><strong>Fresh eggs</strong><em>Collected every morning</em></figcaption>
+      </figure>
+      <svg class="fence__grass" aria-hidden="true"></svg>
     </div>
+
+    <a class="farmer" href="#soil">
+      <span class="farmer__media">
+        <span class="farmer__photo"><img src="assets/img/farmer.webp" alt="One of our farmers checking young bean plants in the field" loading="lazy"></span>
+        <span class="farmer__seal" aria-hidden="true">
+          <svg class="farmer__ring" viewBox="0 0 200 200"><defs><path id="farmerRing" d="M100,100 m-84,0 a84,84 0 1,1 168,0 a84,84 0 1,1 -168,0"/></defs><text><textPath href="#farmerRing" textLength="520" lengthAdjust="spacing">THE HANDS BEHIND YOUR FOOD ✦ SAY HELLO ✦ </textPath></text></svg>
+          <svg class="farmer__sprout"><use href="#i-sprout"/></svg>
+        </span>
+      </span>
+      <span class="farmer__copy">
+        <span class="eyebrow eyebrow--lime"><span class="eyebrow__line"></span>Meet your farmers</span>
+        <span class="farmer__title">Know your food.<br>Meet your <span class="curly">farmers.</span></span>
+        <span class="farmer__text">Every crate is sown, weeded and picked by the same few pairs of hands, at first light, in the fields you can see from the farm gate. Come and say hello.</span>
+        <span class="btn btn--lime farmer__cta"><span class="btn__fill"></span><span class="btn__text">Our story <svg><use href="#i-arrow"/></svg></span></span>
+      </span>
+    </a>
   </section>
 
   <!-- ============ FROM SOIL TO TABLE : grow ============ -->
@@ -398,6 +442,7 @@
           </li>
         </ol>
         <div class="grow__meter" aria-hidden="true"><span></span></div>
+        <p class="hand grow__hint">keep scrolling to grow it, or tap a step</p>
       </div>
     </div>
   </section>
@@ -407,7 +452,7 @@
     <div class="box__inner">
       <div class="box__stage">
         <p class="hand box__note">tap the produce, fill your crate</p>
-        <div class="crate" data-cursor="Crate">
+        <div class="crate">
           <div class="crate__back"></div>
           <div class="crate__items"></div>
           <div class="crate__front"><span class="crate__brand">FIELD · FARM BOX</span></div>
@@ -463,7 +508,7 @@
               <dl><div><dt>When</dt><dd>Sat &amp; Sun</dd></div><div><dt>Starts</dt><dd>10:00</dd></div><div><dt>Length</dt><dd>90 min</dd></div></dl>
             </div>
           </div>
-          <button class="ticket__stub" type="button" aria-label="Reserve a farm tour" data-cursor="Tear">
+          <button class="ticket__stub" type="button" aria-label="Reserve a farm tour">
             <span class="ticket__no">No. 0142</span><span class="ticket__code"></span><span class="ticket__go">Reserve</span>
           </button>
           <span class="ticket__stamp" aria-hidden="true">See you<br>soon!</span>
@@ -479,7 +524,7 @@
               <dl><div><dt>When</dt><dd>Summer</dd></div><div><dt>Starts</dt><dd>09:00</dd></div><div><dt>Length</dt><dd>Half day</dd></div></dl>
             </div>
           </div>
-          <button class="ticket__stub" type="button" aria-label="Reserve a harvest day" data-cursor="Tear">
+          <button class="ticket__stub" type="button" aria-label="Reserve a harvest day">
             <span class="ticket__no">No. 0287</span><span class="ticket__code"></span><span class="ticket__go">Reserve</span>
           </button>
           <span class="ticket__stamp" aria-hidden="true">See you<br>soon!</span>
@@ -495,7 +540,7 @@
               <dl><div><dt>When</dt><dd>Weekdays</dd></div><div><dt>Ages</dt><dd>5 – 16</dd></div><div><dt>Length</dt><dd>Full day</dd></div></dl>
             </div>
           </div>
-          <button class="ticket__stub" type="button" aria-label="Reserve a school visit" data-cursor="Tear">
+          <button class="ticket__stub" type="button" aria-label="Reserve a school visit">
             <span class="ticket__no">No. 0315</span><span class="ticket__code"></span><span class="ticket__go">Reserve</span>
           </button>
           <span class="ticket__stamp" aria-hidden="true">See you<br>soon!</span>
@@ -577,7 +622,7 @@
 
   <!-- ============ HEALTHY SOIL : the lens ============ -->
   <section class="soil" id="soil">
-    <div class="soil__panel" data-cursor="Dig">
+    <div class="soil__panel">
       <img class="soil__surface" src="assets/img/soil-rows.webp" alt="Rows of young crops growing in dark soil" loading="lazy">
       <div class="soil__shade"></div>
       <div class="soil__under" aria-hidden="true"><svg class="soil__svg" preserveAspectRatio="xMidYMid slice"></svg></div>
@@ -608,7 +653,7 @@
         <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M4 30c12-20 30-26 48-20m0 0-8-5m8 5-6 7"/></svg>
       </p>
     </div>
-    <div class="line" data-cursor="Nudge">
+    <div class="line">
       <svg class="line__twine" aria-hidden="true"><path d=""/></svg>
       <figure class="tag" style="--tilt:-3deg"><span class="tag__peg"></span><blockquote>“Fresh produce, thoughtfully packed.”</blockquote><figcaption>A farm box customer</figcaption></figure>
       <figure class="tag tag--lime" style="--tilt:2deg"><span class="tag__peg"></span><blockquote>“A lovely day out with the family.”</blockquote><figcaption>A farm visitor</figcaption></figure>
@@ -632,7 +677,7 @@
     </div>
 
     <div class="packets">
-      <a class="packet" href="#journal" data-cursor="Open">
+      <a class="packet" href="#journal">
         <span class="packet__back"></span>
         <span class="packet__photo"><img src="assets/img/greenhouse.webp" alt="Inside the greenhouse" loading="lazy"></span>
         <span class="packet__front">
@@ -644,7 +689,7 @@
         </span>
         <span class="packet__flap"></span>
       </a>
-      <a class="packet packet--lime" href="#journal" data-cursor="Open">
+      <a class="packet packet--lime" href="#journal">
         <span class="packet__back"></span>
         <span class="packet__photo"><img src="assets/img/cows-mist.webp" alt="Cows in the morning mist" loading="lazy"></span>
         <span class="packet__front">
@@ -656,7 +701,7 @@
         </span>
         <span class="packet__flap"></span>
       </a>
-      <a class="packet packet--orange" href="#journal" data-cursor="Open">
+      <a class="packet packet--orange" href="#journal">
         <span class="packet__back"></span>
         <span class="packet__photo"><img src="assets/img/soil-hand.webp" alt="Planting a seedling in soil" loading="lazy"></span>
         <span class="packet__front">
@@ -736,8 +781,8 @@
       <div><h4>Contact</h4><a href="#join">Get in touch</a><a href="#join">General enquiries</a><a href="#business">Wholesale</a></div>
     </nav>
     <div class="meadow__social">
-      <a href="#" aria-label="Instagram" data-cursor="Follow"><svg><use href="#i-insta"/></svg></a>
-      <a href="#" aria-label="Facebook" data-cursor="Follow"><svg><use href="#i-fb"/></svg></a>
+      <a href="#" aria-label="Instagram"><svg><use href="#i-insta"/></svg></a>
+      <a href="#" aria-label="Facebook"><svg><use href="#i-fb"/></svg></a>
     </div>
   </div>
   <p class="meadow__word" aria-hidden="true"><span>F</span><span>I</span><span>E</span><span>L</span><span>D</span></p>
@@ -751,6 +796,8 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/MotionPathPlugin.min.js"></script>
+<script src="vendor/Draggable.min.js"></script>
+<script src="vendor/InertiaPlugin.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sections.js"></script>

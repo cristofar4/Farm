@@ -14,12 +14,15 @@ for example `npx serve .` or `python3 -m http.server`, and open the printed addr
 | Section | Idea |
 | --- | --- |
 | Preloader | A seed drops, roots and a stem draw, leaves open, then the soil splits to reveal the page |
-| Navigation | Links set on a curved sun-path; the sun tracks the section you're in and becomes a moon at night. On small screens the menu is a sunrise |
+| Navigation | Links set on a curved sun-path. The pill is a live sky: it warms through the day, birds cross it, a farm clock under the logo ticks from sunrise to moonrise, and after the journal it turns to night with shooting stars. Hover a link and the sun hops toward it; click and it leaps there. On small screens the menu is a sunrise |
+| Buttons | Labels roll letter by letter, a fill grows from the pointer, arrows swap, and a click scatters leaves |
 | Hero | The barn photo is cut into furrow strips that sway in the "wind" and follow the cursor |
+| Harvest tag | A kraft tag hanging on a string. It twirls in 3D to show each crop of the week, swings when you brush past, and can be dragged and flicked to the next crop |
 | Ribbons | Two crossing wavy text bands whose speed reacts to how fast you scroll |
-| Fresh from the fields | A harvest-clock almanac: the season wheel turns as you scroll, and each crop's months light up |
-| Life on the farm | A sideways walk led by a hen that leaves footprints between the photos |
-| Soil to table | A carrot that grows from seed to harvest as you scroll through the three steps |
+| Fresh from the fields | A harvest dial you turn yourself: drag or throw it, use the arrows or keys, or let it turn on its own. The crop's months light up on the ring |
+| Life on the farm | A painted picket fence over the animal photos. Pickets turn open as your hand runs along them; tap a bay to open its gate |
+| Meet your farmers | A portrait with a turning seal, linking to the farm's story |
+| Soil to table | A carrot that grows from seed to harvest as you scroll. Tap a step to jump to it |
 | Weekly box | Pick a size; produce is tossed into a wooden crate |
 | Farm visits | Tickets with a tear-off stub; tap it and the ticket gets stamped |
 | For business | A delivery truck drives the road between restaurants, retailers and market traders |
@@ -35,15 +38,19 @@ for example `npx serve .` or `python3 -m http.server`, and open the printed addr
 ```
 index.html          markup, inline SVG icons
 css/style.css       design tokens, every section, responsive and reduced-motion rules
-js/core.js          shared helpers, smooth scroll, cursor, reveals, preloader, basket
+js/core.js          shared helpers, smooth scroll, buttons, skip pill, reveals, preloader, basket
 js/sections.js      one init function per section
 js/meadow.js        footer canvas
 js/main.js          boot order
-vendor/             GSAP 3 (ScrollTrigger, MotionPath) and Lenis, kept locally
+vendor/             GSAP 3 (ScrollTrigger, MotionPath, Draggable, Inertia) and Lenis, kept locally
 assets/img/         photos (Unsplash), WebP
 ```
 
-Fonts (Fraunces, Instrument Sans, Caveat) load from Google Fonts.
+Fonts (Fraunces, Instrument Sans, Caveat) load from Google Fonts. The site uses the normal
+mouse pointer; links and buttons show the hand, and the dial shows a grab hand.
+
+While a scene holds the page (the growing carrot), a "Skip ahead" pill appears at the bottom
+right so nobody has to wait for an animation to finish.
 
 ## Before going live
 
@@ -52,3 +59,6 @@ Fonts (Fraunces, Instrument Sans, Caveat) load from Google Fonts.
 - "EST. 1987", the stats (acres, partners, varieties), prices, reviews and journal entries
   are placeholder content. Edit them in `index.html`.
 - Visitors who ask their system for reduced motion get a calm version of every section.
+- The farmer portrait (`assets/img/farmer.webp`, photo by Richard Nyoni on Unsplash) can be
+  swapped for a photo of one of your own farmers. Keep the same file name, a portrait crop
+  works best.

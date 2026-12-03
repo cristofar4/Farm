@@ -1,5 +1,5 @@
 /* =========================================================
-   FIELD — core: helpers, smooth scroll, cursor, reveals,
+   FIELD — core: helpers, smooth scroll, buttons, reveals,
    basket and the germination preloader
    ========================================================= */
 (() => {
@@ -74,40 +74,29 @@
     });
   };
 
-  F.scrollTo = (target) => {
-    if (F.lenis) F.lenis.scrollTo(target, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  F.scrollTo = (target, duration = 1.8) => {
+    if (F.lenis) F.lenis.scrollTo(target, { duration, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    else if (typeof target === 'number') window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
     else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  /* ---------- Cursor ---------- */
-  F.initCursor = () => {
-    if (isTouch) return;
-    const c = $('.cursor'), dot = $('.cursor__dot'), ring = $('.cursor__ring'), label = $('.cursor__label');
-    const dx = gsap.quickTo(dot, 'x', { duration: 0.08, ease: 'power2' });
-    const dy = gsap.quickTo(dot, 'y', { duration: 0.08, ease: 'power2' });
-    const rx = gsap.quickTo(ring, 'x', { duration: 0.5, ease: 'power3' });
-    const ry = gsap.quickTo(ring, 'y', { duration: 0.5, ease: 'power3' });
-    gsap.set([dot, ring], { x: F.mouse.x, y: F.mouse.y });
-
-    addEventListener('pointermove', (e) => { dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY); }, { passive: true });
-    document.addEventListener('pointerleave', () => c.classList.add('is-hidden'));
-    document.addEventListener('pointerenter', () => c.classList.remove('is-hidden'));
-
-    const dark = '.walk, .box, .visits, .faq, .meadow, .sunrise';
-    document.addEventListener('pointerover', (e) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-      const inSoil = t.closest('.soil__panel');
-      const lab = inSoil ? null : t.closest('[data-cursor]');
-      const link = t.closest('a, button, input, label, [role="radio"]');
-      c.classList.toggle('is-hidden', !!inSoil && !link);
-      c.classList.toggle('has-label', !!lab);
-      c.classList.toggle('is-link', !!link && !lab);
-      c.classList.toggle('is-dark', !!t.closest(dark));
-      if (lab) label.textContent = lab.dataset.cursor;
+  /* a "skip" pill that appears while a pinned scene holds the page */
+  F.addSkip = (st) => {
+    let el = $('.skip');
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button'; el.className = 'skip';
+      el.innerHTML = '<span class="skip__icon"><svg class="skip__ring" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15"/></svg><svg aria-hidden="true"><use href="#i-arrow"/></svg></span><span>Skip ahead</span>';
+      el.setAttribute('aria-label', 'Skip this animation and go to the next section');
+      document.body.appendChild(el);
+      el.addEventListener('click', () => { if (el._st) F.scrollTo(el._st.end + 4, 1.1); });
+    }
+    const ring = el.querySelector('.skip__ring circle');
+    ScrollTrigger.create({
+      start: () => st.start + 40, end: () => st.end - 20,
+      onToggle: (s) => { el.classList.toggle('is-on', s.isActive); if (s.isActive) el._st = st; },
+      onUpdate: (s) => { ring.style.strokeDashoffset = (94.3 * (1 - s.progress)).toFixed(1); },
     });
-    addEventListener('pointerdown', () => gsap.to(ring, { scale: 0.8, duration: 0.2 }));
-    addEventListener('pointerup', () => gsap.to(ring, { scale: 1, duration: 0.5, ease: 'elastic.out(1, .4)' }));
   };
 
   /* ---------- Magnetic buttons ---------- */
@@ -124,6 +113,106 @@
         xTo(mx * 0.28); yTo(my * 0.38); ixTo(mx * 0.12); iyTo(my * 0.14);
       });
       el.addEventListener('pointerleave', () => { xTo(0); yTo(0); ixTo(0); iyTo(0); });
+    });
+  };
+
+  /* ---------- Buttons ----------
+     letters roll over, the fill grows from where the pointer came in
+     and drains out where it left, a press squashes the button and
+     throws a little burst of leaves */
+  F.rollText = (host, text) => {
+    host.textContent = '';
+    const roll = document.createElement('span');
+    roll.className = 'btn__roll'; roll.setAttribute('aria-hidden', 'true');
+    Array.from(text).forEach((ch, i) => {
+      const c = document.createElement('span');
+      c.className = 'btn__ch'; c.style.setProperty('--i', i); c.textContent = ch;
+      roll.appendChild(c);
+    });
+    host.appendChild(roll);
+    return roll;
+  };
+  F.setBtnLabel = (btn, text) => {
+    const t = btn.querySelector('.btn__text');
+    const icon = t.querySelector('svg');
+    F.rollText(t, text);
+    if (icon) t.appendChild(icon);
+    btn.setAttribute('aria-label', text);
+  };
+
+  const LEAF_COLORS = ['#d3e86b', '#e5622a', '#f6b23c', '#5aa23e', '#9bbf45'];
+  F.leafBurst = (x, y, n = 9) => {
+    if (reduce) return;
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('span');
+      el.className = 'burst-leaf';
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      el.style.color = LEAF_COLORS[i % LEAF_COLORS.length];
+      el.innerHTML = '<svg viewBox="0 0 60 120"><use href="#i-leaf"/></svg>';
+      document.body.appendChild(el);
+      const ang = (-90 + (i / (n - 1) - 0.5) * 150 + (Math.random() - 0.5) * 18) * (Math.PI / 180);
+      const sp = 70 + Math.random() * 60;
+      const dx = Math.cos(ang) * sp, up = Math.sin(ang) * sp;
+      gsap.set(el, { scale: 0.4 + Math.random() * 0.5, rotation: Math.random() * 360 });
+      gsap.timeline({ onComplete: () => el.remove() })
+        .to(el, { x: dx, duration: 1.1, ease: 'power1.out' }, 0)
+        .to(el, { y: up, duration: 0.42, ease: 'power2.out' }, 0)
+        .to(el, { y: up + 90 + Math.random() * 40, duration: 0.7, ease: 'power1.in' }, 0.42)
+        .to(el, { rotation: `+=${(Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 260)}`, duration: 1.12, ease: 'none' }, 0)
+        .to(el, { opacity: 0, duration: 0.35 }, 0.78);
+    }
+  };
+
+  F.wireButton = (btn) => {
+    {
+      const t = btn.querySelector('.btn__text');
+      if (!t || btn.dataset.wired) return;
+      btn.dataset.wired = '1';
+      const icon = t.querySelector('svg');
+      const label = t.textContent.replace(/\s+/g, ' ').trim();
+      if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', label);
+      F.rollText(t, label);
+      if (icon) t.appendChild(icon);
+
+      const fill = btn.querySelector('.btn__fill');
+      const at = (e) => { const r = btn.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, r }; };
+      btn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        btn.classList.add('is-hover');
+        if (!fill) return;
+        const { x, y, r } = at(e);
+        const d = Math.hypot(r.width, r.height) * 2.1;
+        gsap.set(fill, { left: x, top: y, width: d, height: d, xPercent: -50, yPercent: -50 });
+        gsap.fromTo(fill, { scale: 0 }, { scale: 1, duration: reduce ? 0 : 0.7, ease: 'power3.out', overwrite: true });
+      });
+      btn.addEventListener('pointerleave', (e) => {
+        btn.classList.remove('is-hover');
+        if (!fill || e.pointerType === 'touch') return;
+        const { x, y } = at(e);
+        gsap.set(fill, { left: x, top: y });
+        gsap.to(fill, { scale: 0, duration: reduce ? 0 : 0.6, ease: 'power3.inOut', overwrite: true });
+      });
+      btn.addEventListener('pointerdown', () => { if (!reduce) gsap.to(btn, { scale: 0.93, duration: 0.18, ease: 'power2.out' }); });
+      const release = () => { if (!reduce) gsap.to(btn, { scale: 1, duration: 0.8, ease: 'elastic.out(1.1, 0.35)' }); };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('click', (e) => {
+        const r = btn.getBoundingClientRect();
+        const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+        F.leafBurst(x, y);
+      });
+    }
+  };
+
+  F.initButtons = () => {
+    $$('.btn').forEach(F.wireButton);
+
+    /* the small rolling labels outside the main buttons */
+    $$('[data-roll]').forEach((el) => {
+      const label = el.textContent.trim();
+      F.rollText(el, label);
+      const host = el.closest('a, button');
+      if (host && !host.getAttribute('aria-label')) host.setAttribute('aria-label', label);
     });
   };
 

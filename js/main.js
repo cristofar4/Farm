@@ -11,14 +11,14 @@
   };
 
   safe('scroll', F.initScroll);
-  safe('cursor', F.initCursor);
+  safe('buttons', F.initButtons);
   safe('magnetic', F.initMagnetic);
   safe('nav', F.initNav);
   safe('hero', F.initHero);
   safe('ribbons', F.initRibbons);
   // pinned sections, created in page order
   safe('clock', F.initClock);
-  safe('walk', F.initWalk);
+  safe('farm', F.initFarm);
   safe('grow', F.initGrow);
   safe('box', F.initBox);
   safe('tickets', F.initTickets);
