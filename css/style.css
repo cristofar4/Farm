@@ -1126,15 +1126,45 @@ html:not(.js) .pen__stage, html:not(.js) .pen__ui { display: none; }
 .packet { position: relative; display: block; aspect-ratio: 3 / 4.1; perspective: 1000px; transition: transform .8s var(--ease); }
 .packet:nth-child(2) { transform: translateY(40px); }
 .packet__back { position: absolute; inset: 0; border-radius: 8px; background: #c6ae80; }
+/* the hover card: a photo postcard kept in the packet, pulled out and laid in front */
 .packet__photo {
-  position: absolute; left: 9%; right: 9%; top: 4%; height: 62%;
-  border-radius: 10px; overflow: hidden; z-index: 1;
-  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, .5);
-  transform: translateY(42%) rotate(0deg);
-  transition: transform 1s var(--ease);
+  --mx: 50%; --my: 30%; --shine: 0;
+  position: absolute; left: 6%; right: 6%; top: -12%; height: 74%; z-index: 1;
+  display: flex; flex-direction: column;
+  padding: 9px 9px 0; border-radius: 9px;
+  background: #fcf8ef;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 28px 46px -18px rgba(30, 20, 5, .55), 0 6px 12px -6px rgba(30, 20, 5, .25);
+  transform-origin: 50% 70%;
 }
-.packet__photo img { width: 100%; height: 100%; object-fit: cover; }
-.packet.is-open .packet__photo { transform: translateY(-46%) rotate(-5deg); }
+html:not(.js) .packet__photo { transform: translateY(42%); }
+.packet__photo img { display: block; flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 5px; }
+.packet__photo::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 46%);
+  mix-blend-mode: soft-light; opacity: var(--shine);
+}
+.packet__cap { display: flex; flex-direction: column; gap: 3px; padding: 9px 5px 13px; }
+.packet__cap b { font-family: var(--hand); font-weight: 600; font-size: clamp(21px, 1.8vw, 25px); line-height: 1; color: var(--forest); }
+.packet__cap span { font-size: 12.5px; line-height: 1.35; color: rgba(16, 38, 27, .7); }
+.packet__stamp {
+  position: absolute; top: 19px; right: 19px; width: 48px; height: 56px; z-index: 2;
+  display: grid; place-content: center; text-align: center;
+  font-family: var(--serif); font-weight: 650; font-size: 22px; line-height: .9; color: var(--cream);
+  background: radial-gradient(circle, transparent 2.4px, #fcf8ef 2.8px) -4px -4px / 8px 8px;
+  transform: rotate(7deg);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25));
+}
+.packet__stamp::before { content: ""; position: absolute; inset: 4px; z-index: -1; background: var(--orange); box-shadow: inset 0 0 0 1.5px rgba(252, 248, 239, .55); }
+.packet__stamp small { display: block; font-family: var(--sans); font-size: 8px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 2px; }
+.packet__say {
+  position: absolute; left: 13%; top: 24%; z-index: 2;
+  padding: 3px 14px 5px; border-radius: 18px;
+  background: #fcf8ef; color: var(--forest);
+  font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1;
+  box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .45);
+  transform-origin: 20% 130%; transform: scale(0);
+}
+.packet__say::after { content: ""; position: absolute; left: 18%; bottom: -9px; border: 6px solid transparent; border-top: 10px solid #fcf8ef; border-bottom: 0; transform: skewX(-18deg); }
 .packet__front {
   position: absolute; left: 0; right: 0; bottom: 0; height: 84%; z-index: 2;
   display: flex; flex-direction: column;
@@ -1168,10 +1198,12 @@ html:not(.js) .pen__stage, html:not(.js) .pen__ui { display: none; }
 .packet--lime .packet__flap { background: #cbda7f; }
 .packet--orange .packet__flap { background: #e7b287; }
 .packet.is-open .packet__flap { transform: rotateX(180deg); z-index: 0; }
+.packet.is-open .packet__art img { scale: 1.08; }
+.packet:focus-visible { outline: none; }
+.packet:focus-visible .packet__front { box-shadow: inset 0 0 0 2px rgba(60, 40, 20, .12), 0 0 0 3px var(--orange); }
 @media (hover: hover) {
   .packet:hover { transform: translateY(-8px) rotate(-1.5deg); }
   .packet:nth-child(2):hover { transform: translateY(32px) rotate(1.5deg); }
-  .packet:hover .packet__photo { transform: translateY(-46%) rotate(-5deg); }
   .packet:hover .packet__art img { scale: 1.08; }
   .packet:hover .packet__cta svg { transform: translateX(5px); }
   .packet:hover .packet__flap { transform: rotateX(180deg); z-index: 0; }

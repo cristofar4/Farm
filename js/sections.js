@@ -1514,15 +1514,72 @@
   };
 
   /* =======================================================
-     PACKETS — on touch, first tap opens the packet
+     PACKETS — each seed packet keeps a photo postcard. Hover
+     (or tap, or focus) and the card is pulled up out of the
+     packet, then laid in front of it, tilting toward your
+     hand. The cow says hello.
      ======================================================= */
   F.initPackets = () => {
     const packets = $$('.packet');
+    const ctl = packets.map((p) => {
+      const card = $('.packet__photo', p), say = $('.packet__say', p);
+      const cap = $$('.packet__cap > *', p), stamp = $('.packet__stamp', p);
+      gsap.set(card, { yPercent: 42, rotation: 0, zIndex: 1 });
+      const tl = gsap.timeline({ paused: true })
+        .to(card, { yPercent: -66, rotation: 3, duration: 0.42, ease: 'power3.out' })
+        .set(card, { zIndex: 5 })
+        .to(card, { yPercent: 0, rotation: -4, scale: 1.05, duration: 0.75, ease: 'back.out(1.6)' })
+        .fromTo(cap, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.07 }, '-=0.5')
+        .fromTo(stamp, { scale: 1.8, rotation: -30, opacity: 0 }, { scale: 1, rotation: 7, opacity: 1, duration: 0.45, ease: 'back.out(2.4)' }, '-=0.45');
+      if (say) tl.fromTo(say, { scale: 0, rotation: -24 }, { scale: 1, rotation: -6, duration: 0.55, ease: 'back.out(3.2)' }, '-=0.2');
+
+      /* tilt toward the pointer once the card is out */
+      const rx = gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3.out' });
+      const ry = gsap.quickTo(card, 'rotationY', { duration: 0.6, ease: 'power3.out' });
+      let open = false;
+      const show = () => {
+        if (open) return;
+        open = true;
+        p.classList.add('is-open');
+        if (reduce) tl.progress(1); else tl.timeScale(1).play();
+      };
+      const hide = () => {
+        if (!open) return;
+        open = false;
+        p.classList.remove('is-open');
+        rx(0); ry(0);
+        card.style.setProperty('--shine', 0);
+        if (reduce) tl.progress(0); else tl.timeScale(1.5).reverse();
+      };
+      if (!isTouch) {
+        p.addEventListener('pointerenter', show);
+        p.addEventListener('pointerleave', hide);
+        p.addEventListener('pointermove', (e) => {
+          if (reduce || tl.progress() < 0.55) return;
+          const r = card.getBoundingClientRect();
+          const x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp((e.clientY - r.top) / r.height, 0, 1);
+          rx((0.5 - y) * 16); ry((x - 0.5) * 20);
+          card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+          card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+          card.style.setProperty('--shine', 1);
+        });
+      }
+      /* keyboard focus opens it too (a tap's focus is left to the tap handler) */
+      p.addEventListener('focus', () => { if (p.matches(':focus-visible')) show(); });
+      p.addEventListener('blur', () => { if (!isTouch) hide(); });
+      return { p, show, hide, isOpen: () => open };
+    });
+
+    /* on touch, the first tap opens the packet and the second follows the link */
     if (isTouch) {
-      packets.forEach((p) => p.addEventListener('click', (e) => {
-        if (!p.classList.contains('is-open')) { e.preventDefault(); e.stopPropagation(); packets.forEach((o) => o.classList.toggle('is-open', o === p)); }
+      ctl.forEach((c) => c.p.addEventListener('click', (e) => {
+        if (c.isOpen()) return;
+        e.preventDefault(); e.stopPropagation();
+        ctl.forEach((o) => (o === c ? o.show() : o.hide()));
       }, true));
+      document.addEventListener('click', (e) => { if (!e.target.closest('.packet')) ctl.forEach((o) => o.hide()); });
     }
+
     if (reduce) return;
     gsap.from(packets, {
       y: 140, rotation: (i) => [-8, 4, 9][i % 3], opacity: 0, duration: 1.3, ease: 'expo.out', stagger: 0.14,

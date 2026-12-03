@@ -28,7 +28,7 @@ for example `npx serve .` or `python3 -m http.server`, and open the printed addr
 | For business | A delivery truck drives the road between restaurants, retailers and market traders |
 | Healthy soil | An x-ray lens: move over the field to see the roots, fungi and worms beneath |
 | Community | Reviews pegged on a twine line; brush past or tap a tag and it swings on its peg |
-| Journal | Seed packets that open and slide their photo out |
+| Journal | Seed packets that each hold a photo postcard. Hover (tap on phones, or Tab with the keyboard) and the card is pulled out of the packet and laid in front, tilting toward your hand with a stamp and a handwritten caption. The cow says moo |
 | FAQ | Answers open as a root grows down beside them |
 | Newsletter | A sprout grows from the button when you sign up |
 | Footer | A night meadow: grass parts around the cursor and fireflies scatter |
