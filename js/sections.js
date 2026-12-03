@@ -362,7 +362,29 @@
       const im = document.createElement('div'); im.className = 'strip__img'; im.style.backgroundImage = `url(${src})`;
       s.appendChild(im); field.appendChild(s); strips.push(s); imgs.push(im);
     }
-    const setW = () => field.style.setProperty('--fw', field.offsetWidth + 'px');
+    /* the sun sits in the sky above the barn, wherever the photo's crop puts it */
+    const sunEl = $('.hsun', field), beams = $('.hsun__beams', field);
+    const flares = $$('.hsun__flares i', field);
+    const IMG = { w: 1800, h: 1200 }, SUN_AT = { x: 0.67, y: 0.22 }, BARN_AT = { x: 0.74, y: 0.64 };
+    const sun = { x: 0, y: 0, bx: 0, by: 0 };
+    const placeSun = () => {
+      const W = field.offsetWidth, Hf = field.offsetHeight, H = Hf * 1.14;
+      if (!W || !Hf) return;
+      const sc = Math.max(W / IMG.w, H / IMG.h), dw = IMG.w * sc, dh = IMG.h * sc;
+      const ox = (W - dw) * 0.5, oy = (H - dh) * 0.6 - Hf * 0.07;
+      sun.bx = ox + BARN_AT.x * dw; sun.by = oy + BARN_AT.y * dh;
+      sun.x = clamp(ox + SUN_AT.x * dw, W * 0.22, W * 0.86);
+      sun.y = clamp(oy + SUN_AT.y * dh, Math.max(Hf * 0.17, 170), Hf * 0.42);
+      const dx = sun.bx - sun.x, dy = sun.by - sun.y;
+      field.style.setProperty('--sun-x', sun.x.toFixed(1) + 'px');
+      field.style.setProperty('--sun-y', sun.y.toFixed(1) + 'px');
+      field.style.setProperty('--wash-x', clamp(sun.bx, W * 0.3, W * 0.85).toFixed(1) + 'px');
+      field.style.setProperty('--wash-y', sun.by.toFixed(1) + 'px');
+      field.style.setProperty('--wash-w', (Math.min(W, Hf) * 0.85).toFixed(1) + 'px');
+      beams.style.setProperty('--bl', (Math.hypot(dx, dy) * 1.55).toFixed(1) + 'px');
+      beams.style.setProperty('--ba', ((-Math.atan2(dx, dy) * 180) / Math.PI).toFixed(2) + 'deg');
+    };
+    const setW = () => { field.style.setProperty('--fw', field.offsetWidth + 'px'); placeSun(); };
     setW();
     addEventListener('resize', setW);
 
@@ -374,10 +396,11 @@
       });
     }
 
-    const wind = { mx: 0.5, inf: 0, scroll: 0 };
+    const wind = { mx: 0.5, inf: 0, scroll: 0, px: 0, py: 0 };
     hero.addEventListener('pointermove', (e) => {
       const r = field.getBoundingClientRect();
       wind.mx = (e.clientX - r.left) / r.width;
+      wind.px = e.clientX - r.left; wind.py = e.clientY - r.top;
       gsap.to(wind, { inf: 1, duration: 0.6, overwrite: 'auto' });
     });
     hero.addEventListener('pointerleave', () => gsap.to(wind, { inf: 0, duration: 1.4, overwrite: 'auto' }));
@@ -399,9 +422,19 @@
           const sink = wind.scroll * (50 + ((i * 5) % 7) * 26);
           imgs[i].style.transform = `translate3d(0,${(idle + bump + sink).toFixed(2)}px,0)`;
         }
+        /* the sun slips down toward the roof as you scroll away; flares trail your hand */
+        const drop = wind.scroll * 170;
+        sunEl.style.transform = `translate3d(0,${drop.toFixed(1)}px,0)`;
+        const fx = wind.px - sun.x, fy = wind.py - (sun.y + drop);
+        const near = Math.exp(-Math.pow(Math.hypot(fx, fy) / 200, 2));
+        sunEl.style.setProperty('--boost', (near * wind.inf).toFixed(3));
+        const fo = (wind.inf * 0.9).toFixed(3);
+        [0.45, 0.85, 1.3].forEach((k, i) => {
+          flares[i].style.transform = `translate3d(${(fx * k).toFixed(1)}px,${(fy * k).toFixed(1)}px,0)`;
+          flares[i].style.opacity = fo;
+        });
       });
       gsap.to('.hero__copy', { y: -80, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.to('.hero__seal', { y: -120, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
     }
 
     /* ---- the harvest tag: twirls on its string to show each crop ---- */
@@ -561,7 +594,10 @@
         .to(swash, { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 1.05)
         .from(['.hero__eyebrow', '.hero__lede', '.hero__ctas', '.hero__sign'], { y: 26, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.5)
         .from(['.nav__logo', '.nav__path', '.nav__actions'], { y: -30, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.4)
-        .from('.hero__seal', { scale: 0, rotate: -140, duration: 1.5, ease: 'back.out(1.5)' }, 0.75)
+        /* sunrise over the barn */
+        .from('.hsun__body', { y: 190, scale: 0.55, duration: 2.6, ease: 'expo.out' }, 0.6)
+        .from('.hsun__beams', { opacity: 0, duration: 2, ease: 'power2.inOut' }, 1.4)
+        .from('.hsun-wash', { opacity: 0, duration: 2.2, ease: 'power2.inOut' }, 1.3)
         .from(tag, { y: -560, duration: 1.6, ease: 'elastic.out(1, 0.55)', onComplete: () => { gsap.set(tag, { clearProps: 'transform' }); tagReady(); } }, 0.85)
         .from(spin, { rotationY: -540, duration: 2.4, ease: 'expo.out' }, 0.85)
         .from('.hero__note', { opacity: 0, y: 14, duration: 0.8 }, 1.7)
