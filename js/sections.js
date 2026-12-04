@@ -5,6 +5,20 @@
   const F = window.FIELD;
   const { $, $$, clamp, lerp, NS, isTouch, reduce } = F;
 
+  /* the farm's day, minute it starts → what's happening, and where */
+  const FARM_DAY = [
+    [0, 'Fast asleep', 'back out at 05:30'],
+    [330, 'Picking for today\'s boxes', 'the top field'],
+    [480, 'Packing the morning crates', 'the barn'],
+    [630, 'Moving the herd to fresh grass', 'the east paddock'],
+    [750, 'Lunch in the shade', 'under the mango tree'],
+    [840, 'Weeding the bean rows', 'field three'],
+    [1020, 'Watering the seedlings', 'the greenhouse'],
+    [1140, 'Shutting in the hens', 'the yard'],
+    [1260, 'Fast asleep', 'back out at 05:30'],
+  ];
+  const dayAt = (m) => { let k = 0; FARM_DAY.forEach((slot, i) => { if (m >= slot[0]) k = i; }); return FARM_DAY[k]; };
+
   /* =======================================================
      NAV — the Sun Path
      Menu items sit on the sun's arc. The sun travels to the
@@ -362,31 +376,203 @@
       const im = document.createElement('div'); im.className = 'strip__img'; im.style.backgroundImage = `url(${src})`;
       s.appendChild(im); field.appendChild(s); strips.push(s); imgs.push(im);
     }
-    /* the sun sits in the sky above the barn, wherever the photo's crop puts it */
+    /* ---- the sky: the sun runs a real arc from sunrise behind the barn to
+       sunset over the far hills. Grab it and drag it, and the photo relights:
+       clear midday, golden hour, a rose dusk, then night ---- */
+    const heroField = $('.hero__field');
     const sunEl = $('.hsun', field), beams = $('.hsun__beams', field);
     const flares = $$('.hsun__flares i', field);
-    const IMG = { w: 1800, h: 1200 }, SUN_AT = { x: 0.67, y: 0.22 }, BARN_AT = { x: 0.74, y: 0.64 };
-    const sun = { x: 0, y: 0, bx: 0, by: 0 };
-    const placeSun = () => {
+    const ctl = $('.sunctl'), chip = $('.sunctl__chip', ctl);
+    const ctlTime = $('.sunctl__time', ctl), ctlPhase = $('.sunctl__phase', ctl), ctlTask = $('.sunctl__task', ctl);
+    const starsEl = $('.sky__stars', field), fliesEl = $('.sky__flies', field), shoot = $('.sky__shoot', field);
+    const lamps = $$('.sky__lamps i', field);
+    const IMG = { w: 1800, h: 1200 }, BARN_AT = { x: 0.74, y: 0.64 }, HILLS = 0.5;
+    /* barn door, the light it spills on the yard, the loft window, two side windows: x, y, w, h, strength */
+    const LAMPS = [[0.628, 0.697, 0.077, 0.156, 0.95], [0.628, 0.808, 0.19, 0.075, 0.55], [0.611, 0.542, 0.016, 0.072, 0.9], [0.765, 0.667, 0.024, 0.08, 0.85], [0.847, 0.675, 0.021, 0.064, 0.75]];
+    const lampX = [];
+    const navEl = $('#nav');
+    let heroP = 0;
+    const navDark = () => { if (navEl) navEl.classList.toggle('over-night', sky.night > 0.4 && heroP < 0.2); };
+    const T_MIN = -0.15, T_MAX = 1.15, T_DAY = 0.3; /* t: 0 sunrise, 0.5 noon, 1 sunset */
+    const sky = { t: reduce ? T_DAY : -0.05, target: T_DAY, night: 0 };
+    const sun = { x: 0, y: 0, bx: 0, by: 0, vis: 1, drop: 0 };
+    const arc = { cx: 0, a: 1, hz: 0, b: 1, W: 0, H: 0 };
+    const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+    const px = (v) => v.toFixed(1) + 'px';
+    const setV = (k, v) => heroField.style.setProperty(k, v);
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    let scattered = '';
+    const scatter = (W, Hf, at) => {
+      const key = `${Math.round(W / 30)}x${Math.round(Hf / 30)}`;
+      if (key === scattered) return;
+      scattered = key;
+      const rnd = F.rng(7);
+      const [siloL] = at(0.4, 0), [siloR, siloT] = at(0.545, 0.33), [barnL, barnT] = at(0.52, 0.42), [barnR] = at(0.98, 0);
+      const NSTAR = W < 700 ? 46 : 90;
+      let html = '';
+      for (let i = 0, n = 0; n < NSTAR && i < NSTAR * 8; i++) {
+        const x = rnd() * W, y = rnd() * arc.hz * 0.96;
+        if ((x > siloL && x < siloR && y > siloT) || (x > barnL && x < barnR && y > barnT)) continue;
+        n++;
+        const sz = rnd() < 0.1 ? 2.6 : rnd() < 0.45 ? 1.8 : 1.2;
+        html += `<i${rnd() < 0.55 ? ' class="tw"' : ''} style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--s:${sz}px;--o:${(0.45 + rnd() * 0.5).toFixed(2)};--tw:${(1.6 + rnd() * 3).toFixed(1)}s;--td:${(-rnd() * 4).toFixed(1)}s"></i>`;
+      }
+      starsEl.innerHTML = html;
+      const gy = Math.min(at(0, 0.74)[1], Hf * 0.8), gh = Math.max(40, Hf * 0.95 - gy);
+      const d = () => ((rnd() * 2 - 1) * 28).toFixed(0) + 'px';
+      html = '';
+      for (let i = 0, nf = W < 700 ? 9 : 16; i < nf; i++) {
+        html += `<i style="--x:${(W * (0.22 + rnd() * 0.76)).toFixed(0)}px;--y:${(gy + rnd() * gh).toFixed(0)}px;--dx1:${d()};--dy1:${d()};--dx2:${d()};--dy2:${d()};--fd:${(6 + rnd() * 6).toFixed(1)}s;--fdl:-${(rnd() * 8).toFixed(1)}s;--fb:${(1.6 + rnd() * 2.4).toFixed(1)}s;--fbl:-${(rnd() * 3).toFixed(1)}s"></i>`;
+      }
+      fliesEl.innerHTML = html;
+    };
+
+    /* where things are, for this crop of the photo */
+    const layout = () => {
       const W = field.offsetWidth, Hf = field.offsetHeight, H = Hf * 1.14;
       if (!W || !Hf) return;
       const sc = Math.max(W / IMG.w, H / IMG.h), dw = IMG.w * sc, dh = IMG.h * sc;
       const ox = (W - dw) * 0.5, oy = (H - dh) * 0.6 - Hf * 0.07;
-      sun.bx = ox + BARN_AT.x * dw; sun.by = oy + BARN_AT.y * dh;
-      sun.x = clamp(ox + SUN_AT.x * dw, W * 0.22, W * 0.86);
-      sun.y = clamp(oy + SUN_AT.y * dh, Math.max(Hf * 0.17, 170), Hf * 0.42);
-      const dx = sun.bx - sun.x, dy = sun.by - sun.y;
-      field.style.setProperty('--sun-x', sun.x.toFixed(1) + 'px');
-      field.style.setProperty('--sun-y', sun.y.toFixed(1) + 'px');
-      field.style.setProperty('--wash-x', clamp(sun.bx, W * 0.3, W * 0.85).toFixed(1) + 'px');
-      field.style.setProperty('--wash-y', sun.by.toFixed(1) + 'px');
-      field.style.setProperty('--wash-w', (Math.min(W, Hf) * 0.85).toFixed(1) + 'px');
-      beams.style.setProperty('--bl', (Math.hypot(dx, dy) * 1.55).toFixed(1) + 'px');
-      beams.style.setProperty('--ba', ((-Math.atan2(dx, dy) * 180) / Math.PI).toFixed(2) + 'deg');
+      const at = (x, y) => [ox + x * dw, oy + y * dh];
+      /* sunset stays clear of the harvest tag, so the sun can always be grabbed back */
+      const core = $('.hsun__core', field).offsetWidth || 80;
+      let L = W * 0.28;
+      const R = W * 0.92;
+      const tg = $('.htag');
+      if (tg) {
+        const tr = tg.getBoundingClientRect(), fr = field.getBoundingClientRect();
+        if (tr.top - fr.top < oy + HILLS * dh + core) L = clamp(tr.right - fr.left + core * 0.75, L, W * 0.72);
+      }
+      arc.W = W; arc.H = Hf;
+      arc.cx = (L + R) / 2; arc.a = (R - L) / 2;
+      arc.hz = clamp(oy + HILLS * dh, Hf * 0.3, Hf * 0.62);
+      arc.b = Math.max(60, arc.hz - Math.max(Hf * 0.2, Math.min(200, Hf * 0.26)));
+      [sun.bx, sun.by] = at(BARN_AT.x, BARN_AT.y);
+      setV('--sk-hz', px(arc.hz));
+      setV('--wash-x', px(clamp(sun.bx, W * 0.3, W * 0.85)));
+      setV('--wash-y', px(sun.by));
+      setV('--wash-w', px(Math.min(W, Hf) * 0.85));
+      setV('--moon-x', px(arc.cx - arc.a * 0.5));
+      setV('--moon-y', px(arc.hz - arc.b * 0.84));
+      lamps.forEach((l, i) => {
+        const [x, y, w, h, o] = LAMPS[i], [lx, ly] = at(x, y);
+        lampX[i] = lx;
+        l.style.cssText = `--x:${px(lx)};--y:${px(ly)};--w:${px(w * dw)};--h:${px(h * dh)};--lo:${o}`;
+      });
+      scatter(W, Hf, at);
     };
-    const setW = () => { field.style.setProperty('--fw', field.offsetWidth + 'px'); placeSun(); };
-    setW();
-    addEventListener('resize', setW);
+
+    let lastMin = null, chipW = 0;
+    const phaseOf = (e, t) => {
+      if (sky.night > 0.5) return 'Night';
+      if (e < 0.26) return t < 0.5 ? 'Sunrise' : 'Sunset';
+      if (t > 0.5 && e < 0.56) return 'Golden hour';
+      if (e > 0.93) return 'Midday';
+      return t < 0.5 ? 'Morning' : 'Afternoon';
+    };
+    const render = () => {
+      const t = sky.t, th = Math.PI * t, e = Math.sin(th);
+      const x = arc.cx + arc.a * Math.cos(th), y = arc.hz - arc.b * e;
+      const night = ss(0.05, -0.22, e);
+      const vis = 1 - ss(0.01, -0.16, e);
+      const gold = ss(0.78, 0.06, e) * (1 - ss(0.02, -0.16, e));
+      const dusk = ss(0.36, 0, e) * (1 - ss(-0.06, -0.24, e));
+      const noon = ss(0.74, 1, e);
+      sun.x = x; sun.y = y; sun.vis = vis; sky.night = night;
+      setV('--sun-x', px(x)); setV('--sun-y', px(y));
+      setV('--sk-cut', px(arc.hz - y));
+      setV('--sk-night', night.toFixed(3)); setV('--sk-gold', gold.toFixed(3));
+      setV('--sk-dusk', dusk.toFixed(3)); setV('--sk-noon', noon.toFixed(3));
+      setV('--sk-vis', vis.toFixed(3)); setV('--sk-glow', (1 - ss(-0.02, -0.24, e)).toFixed(3));
+      /* the beams always fall on the barn */
+      const dx = sun.bx - x, dy = sun.by - y;
+      beams.style.setProperty('--bl', px(Math.hypot(dx, dy) * 1.55));
+      beams.style.setProperty('--ba', ((-Math.atan2(dx, dy) * 180) / Math.PI).toFixed(2) + 'deg');
+      /* the handle follows the sun, and waits on the hills once it has set */
+      setV('--ctl-x', px(x)); setV('--ctl-y', px(Math.min(y, arc.hz + 24)));
+      heroField.classList.toggle('is-night', night > 0.02);
+      navDark();
+      heroField.classList.toggle('is-down', vis < 0.5);
+      const mins = Math.round(360 + t * 720);
+      if (mins !== lastMin) {
+        lastMin = mins;
+        const m = ((mins % 1440) + 1440) % 1440, hhmm = `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+        const ph = phaseOf(e, t), task = dayAt(m)[1];
+        ctlTime.textContent = hhmm; ctlPhase.textContent = ph; ctlTask.textContent = task;
+        ctl.setAttribute('aria-valuenow', mins);
+        ctl.setAttribute('aria-valuetext', `${hhmm}, ${ph.toLowerCase()}: ${task.toLowerCase()}`);
+        chipW = chip.offsetWidth;
+      }
+      ctl.style.setProperty('--chip-dx', px(clamp(x, chipW / 2 + 10, arc.W - chipW / 2 - 10) - x));
+    };
+    const relayout = () => { field.style.setProperty('--fw', field.offsetWidth + 'px'); layout(); render(); };
+    relayout();
+    addEventListener('resize', relayout);
+
+    /* drag it round the arc: the pointer's angle about the arc's centre is the time */
+    const setT = reduce ? (v) => { sky.target = v; sky.t = v; render(); }
+      : (() => { const to = gsap.quickTo(sky, 't', { duration: 0.5, ease: 'power3.out', onUpdate: render }); return (v) => { sky.target = v; to(v); }; })();
+    let rise = null, dragging = false, chipTimer = null;
+    const grab = { dx: 0, dy: 0 };
+    const tAt = (cx, cy) => {
+      const r = field.getBoundingClientRect();
+      let v = Math.atan2((arc.hz + sun.drop - (cy - r.top)) / arc.b, (cx - r.left - arc.cx) / arc.a) / Math.PI;
+      if (Math.abs(v + 2 - sky.target) < Math.abs(v - sky.target)) v += 2;
+      return clamp(v, T_MIN, T_MAX);
+    };
+    const touched = () => {
+      heroField.classList.remove('is-hint');
+      if (rise) { rise.kill(); rise = null; sky.target = sky.t; }
+    };
+    ctl.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      touched();
+      const r = field.getBoundingClientRect();
+      grab.dx = e.clientX - r.left - sun.x; grab.dy = e.clientY - r.top - (sun.y + sun.drop);
+      dragging = true; heroField.classList.add('is-drag');
+      try { ctl.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
+      e.preventDefault();
+    });
+    ctl.addEventListener('pointermove', (e) => { if (dragging) setT(tAt(e.clientX - grab.dx, e.clientY - grab.dy)); });
+    const release = () => {
+      if (!dragging) return;
+      dragging = false; heroField.classList.remove('is-drag');
+      /* let the time linger a moment after a touch drag */
+      heroField.classList.add('is-chip'); clearTimeout(chipTimer);
+      chipTimer = setTimeout(() => heroField.classList.remove('is-chip'), 1600);
+    };
+    ctl.addEventListener('pointerup', release);
+    ctl.addEventListener('pointercancel', release);
+    ctl.addEventListener('lostpointercapture', release);
+    /* keys: the sun moves the way the arrow points; up and down are later and earlier */
+    ctl.addEventListener('keydown', (e) => {
+      const step = 1 / 48;
+      const k = { ArrowLeft: step, ArrowUp: step, PageUp: step * 4, ArrowRight: -step, ArrowDown: -step, PageDown: -step * 4 }[e.key];
+      let v = null;
+      if (k) v = sky.target + k;
+      else if (e.key === 'Home') v = T_MIN;
+      else if (e.key === 'End') v = T_MAX;
+      if (v === null) return;
+      e.preventDefault(); touched(); setT(clamp(v, T_MIN, T_MAX));
+    });
+
+    /* now and then at night, a shooting star */
+    if (!reduce) {
+      const shootLater = () => gsap.delayedCall(3 + Math.random() * 5, () => {
+        if (sky.night > 0.6 && wind.scroll < 0.9) {
+          const x0 = arc.W * (0.4 + Math.random() * 0.55), y0 = arc.hz * (0.08 + Math.random() * 0.3);
+          const ang = 148 + Math.random() * 22, len = 180 + Math.random() * 120, rad = (ang * Math.PI) / 180;
+          gsap.timeline()
+            .set(shoot, { x: x0, y: y0, rotation: ang, scaleX: 0.2, opacity: 0 })
+            .to(shoot, { scaleX: 1, opacity: 1, duration: 0.3, ease: 'power1.out' })
+            .to(shoot, { x: x0 + Math.cos(rad) * len, y: y0 + Math.sin(rad) * len, duration: 0.95, ease: 'power1.in' }, 0)
+            .to(shoot, { opacity: 0, duration: 0.35 }, 0.62);
+        }
+        shootLater();
+      });
+      shootLater();
+    }
 
     /* breathing organic edge */
     if (!reduce) {
@@ -409,10 +595,11 @@
     const fieldTop = () => (innerWidth <= 960 ? Math.max(0, field.getBoundingClientRect().top - hero.getBoundingClientRect().top) : 0);
     ScrollTrigger.create({
       trigger: hero, start: () => `top+=${fieldTop()} top`, end: 'bottom top', invalidateOnRefresh: true,
-      onUpdate: (s) => { wind.scroll = s.progress; },
+      onUpdate: (s) => { wind.scroll = heroP = s.progress; navDark(); },
     });
 
     if (!reduce) {
+      const off = new Array(n).fill(0);
       F.whileVisible(hero, () => {
         const t = gsap.ticker.time;
         for (let i = 0; i < n; i++) {
@@ -420,15 +607,21 @@
           const idle = Math.sin(t * 1.1 + i * 0.55) * 7;
           const bump = wind.inf * -40 * Math.exp(-Math.pow((u - wind.mx) / 0.13, 2));
           const sink = wind.scroll * (50 + ((i * 5) % 7) * 26);
-          imgs[i].style.transform = `translate3d(0,${(idle + bump + sink).toFixed(2)}px,0)`;
+          off[i] = idle + bump + sink;
+          imgs[i].style.transform = `translate3d(0,${off[i].toFixed(2)}px,0)`;
+        }
+        if (sky.night > 0.02) {
+          const sw = arc.W / n;
+          lamps.forEach((l, k) => { l.style.translate = `0 ${off[clamp(Math.floor(lampX[k] / sw), 0, n - 1)].toFixed(1)}px`; });
         }
         /* the sun slips down toward the roof as you scroll away; flares trail your hand */
         const drop = wind.scroll * 170;
-        sunEl.style.transform = `translate3d(0,${drop.toFixed(1)}px,0)`;
+        sun.drop = drop;
+        sunEl.style.translate = ctl.style.translate = `0 ${drop.toFixed(1)}px`;
         const fx = wind.px - sun.x, fy = wind.py - (sun.y + drop);
         const near = Math.exp(-Math.pow(Math.hypot(fx, fy) / 200, 2));
-        sunEl.style.setProperty('--boost', (near * wind.inf).toFixed(3));
-        const fo = (wind.inf * 0.9).toFixed(3);
+        sunEl.style.setProperty('--boost', (near * wind.inf * sun.vis).toFixed(3));
+        const fo = (wind.inf * 0.9 * sun.vis).toFixed(3);
         [0.45, 0.85, 1.3].forEach((k, i) => {
           flares[i].style.transform = `translate3d(${(fx * k).toFixed(1)}px,${(fy * k).toFixed(1)}px,0)`;
           flares[i].style.opacity = fo;
@@ -587,6 +780,10 @@
         tagReady();
         return;
       }
+      rise = gsap.fromTo(sky, { t: -0.05 }, {
+        t: T_DAY, duration: 3.6, ease: 'power2.inOut', onUpdate: render,
+        onComplete: () => { sky.target = sky.t; rise = null; },
+      });
       gsap.timeline()
         .from(strips, { yPercent: 104, duration: 1.6, ease: 'expo.out', stagger: 0.055 }, 0)
         .from('.hw', { yPercent: 118, rotate: 6, duration: 1.3, ease: 'expo.out', stagger: 0.08 }, 0.12)
@@ -594,10 +791,10 @@
         .to(swash, { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut' }, 1.05)
         .from(['.hero__eyebrow', '.hero__lede', '.hero__ctas', '.hero__sign'], { y: 26, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.5)
         .from(['.nav__logo', '.nav__path', '.nav__actions'], { y: -30, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1 }, 0.4)
-        /* sunrise over the barn */
-        .from('.hsun__body', { y: 190, scale: 0.55, duration: 2.6, ease: 'expo.out' }, 0.6)
-        .from('.hsun__beams', { opacity: 0, duration: 2, ease: 'power2.inOut' }, 1.4)
-        .from('.hsun-wash', { opacity: 0, duration: 2.2, ease: 'power2.inOut' }, 1.3)
+        /* dawn breaks: the sun climbs out from behind the barn */
+        .add(rise, 0.35)
+        .add(() => { if (rise) heroField.classList.add('is-hint'); }, 3.7)
+        .add(() => heroField.classList.remove('is-hint'), 12)
         .from(tag, { y: -560, duration: 1.6, ease: 'elastic.out(1, 0.55)', onComplete: () => { gsap.set(tag, { clearProps: 'transform' }); tagReady(); } }, 0.85)
         .from(spin, { rotationY: -540, duration: 2.4, ease: 'expo.out' }, 0.85)
         .from('.hero__note', { opacity: 0, y: 14, duration: 0.8 }, 1.7)
@@ -905,17 +1102,7 @@
   function initFarmNote() {
     const note = $('.fnote');
     if (!note) return;
-    const DAY = [
-      [0, 'Fast asleep', 'back out at 05:30'],
-      [330, 'Picking for today\'s boxes', 'the top field'],
-      [480, 'Packing the morning crates', 'the barn'],
-      [630, 'Moving the herd to fresh grass', 'the east paddock'],
-      [750, 'Lunch in the shade', 'under the mango tree'],
-      [840, 'Weeding the bean rows', 'field three'],
-      [1020, 'Watering the seedlings', 'the greenhouse'],
-      [1140, 'Shutting in the hens', 'the yard'],
-      [1260, 'Fast asleep', 'back out at 05:30'],
-    ];
+    const DAY = FARM_DAY;
     const task = $('.fnote__task', note), since = $('.fnote__since', note), where = $('.fnote__where', note);
     const line = $('.fnote__scribble path', note);
     F.prepDraw([line]);

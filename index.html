@@ -183,18 +183,43 @@
     </div>
 
     <div class="hero__field">
-      <div class="field" data-img="assets/img/hero-barn.webp" role="img" aria-label="A red barn and silo at sunrise, with the sun shining over the barn">
+      <div class="field" data-img="assets/img/hero-barn.webp" role="img" aria-label="A red barn and silo on the farm, lit by the sun">
+        <div class="sky" aria-hidden="true">
+          <i class="sky__tone sky__tone--noon"></i>
+          <i class="sky__tone sky__tone--gold"></i>
+          <i class="sky__tone sky__tone--dusk"></i>
+          <i class="sky__tone sky__tone--night"></i>
+          <i class="sky__tone sky__tone--blue"></i>
+          <div class="sky__stars"></div>
+          <i class="sky__shoot"></i>
+          <i class="sky__moon"></i>
+          <div class="sky__lamps"><i class="sky__door"></i><i class="sky__spill"></i><i></i><i></i><i></i></div>
+          <div class="sky__flies"></div>
+        </div>
         <div class="hsun" aria-hidden="true">
           <div class="hsun__beams"></div>
           <div class="hsun__body">
             <div class="hsun__glow"></div>
+            <div class="hsun__disc">
             <svg class="hsun__rays" viewBox="-100 -100 200 200"><path d="M6.5 -42.0L0.0 -98.0L-6.5 -42.0ZM20.7 -36.9L29.1 -70.2L11.5 -40.7ZM34.3 -25.1L69.3 -69.3L25.1 -34.3ZM40.7 -11.5L70.2 -29.1L36.9 -20.7ZM42.0 6.5L98.0 -0.0L42.0 -6.5ZM36.9 20.7L70.2 29.1L40.7 11.5ZM25.1 34.3L69.3 69.3L34.3 25.1ZM11.5 40.7L29.1 70.2L20.7 36.9ZM-6.5 42.0L0.0 98.0L6.5 42.0ZM-20.7 36.9L-29.1 70.2L-11.5 40.7ZM-34.3 25.1L-69.3 69.3L-25.1 34.3ZM-40.7 11.5L-70.2 29.1L-36.9 20.7ZM-42.0 -6.5L-98.0 0.0L-42.0 6.5ZM-36.9 -20.7L-70.2 -29.1L-40.7 -11.5ZM-25.1 -34.3L-69.3 -69.3L-34.3 -25.1ZM-11.5 -40.7L-29.1 -70.2L-20.7 -36.9Z"/></svg>
             <svg class="hsun__rays hsun__rays--thin" viewBox="-100 -100 200 200"><path d="M6.0 -45.6L13.1 -99.1M17.6 -42.5L32.1 -77.6M28.0 -36.5L51.1 -66.6M36.5 -28.0L79.3 -60.9M42.5 -17.6L77.6 -32.1M45.6 -6.0L83.3 -11.0M45.6 6.0L99.1 13.1M42.5 17.6L77.6 32.1M36.5 28.0L66.6 51.1M28.0 36.5L60.9 79.3M17.6 42.5L32.1 77.6M6.0 45.6L11.0 83.3M-6.0 45.6L-13.1 99.1M-17.6 42.5L-32.1 77.6M-28.0 36.5L-51.1 66.6M-36.5 28.0L-79.3 60.9M-42.5 17.6L-77.6 32.1M-45.6 6.0L-83.3 11.0M-45.6 -6.0L-99.1 -13.1M-42.5 -17.6L-77.6 -32.1M-36.5 -28.0L-66.6 -51.1M-28.0 -36.5L-60.9 -79.3M-17.6 -42.5L-32.1 -77.6M-6.0 -45.6L-11.0 -83.3"/></svg>
             <div class="hsun__core"></div>
+            </div>
           </div>
           <div class="hsun__flares"><i></i><i></i><i></i></div>
         </div>
         <div class="hsun-wash" aria-hidden="true"></div>
+      </div>
+      <!-- the farm's clock: drag the sun across the sky -->
+      <div class="sunctl" role="slider" tabindex="0" aria-label="Time of day on the farm. Drag the sun or use the arrow keys" aria-valuemin="252" aria-valuemax="1188" aria-valuenow="576" aria-valuetext="09:36, morning">
+        <span class="sunctl__ring" aria-hidden="true"></span>
+        <span class="sunctl__chip" aria-hidden="true">
+          <span class="sunctl__row"><b class="sunctl__time">09:36</b><span class="sunctl__phase">Morning</span></span>
+          <span class="sunctl__task">Packing the morning crates</span>
+        </span>
+        <span class="hand sunctl__hint" aria-hidden="true">drag the sun
+          <svg viewBox="0 0 80 60"><path d="M6 50c22 4 44-6 56-38m0 0-10 6m10-6 3 11"/></svg>
+        </span>
       </div>
 
       <div class="htag" role="group" aria-roledescription="carousel" aria-label="This week's harvest">
